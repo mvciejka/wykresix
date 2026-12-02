@@ -1,0 +1,9 @@
+framework:
+    mailer:
+        dsn: '%env(default:app.default_mailer_dsn:MAILER_DSN)%'
+
+when@test:
+    framework:
+        mailer:
+            # Capture messages without connecting to an external SMTP server.
+            dsn: 'null://null'

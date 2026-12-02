@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+{% block title %}Rejestracja — Wykresix{% endblock %}
+{% block page_class %}register-page{% endblock %}
+{% block body %}
+    <h1>Utwórz konto</h1>
+    {% if not legal_ready %}<p class="notice" role="status">Rejestracja będzie dostępna po opublikowaniu regulaminu i polityki prywatności.</p>{% endif %}
+    {{ form_start(form, {attr: {'data-submit-label': 'Tworzenie konta…'}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.imie, {attr: {placeholder: 'Wpisz imię'}}) }}
+        {{ form_row(form.email, {attr: {placeholder: 'Wpisz adres email'}}) }}
+        {{ form_row(form.plainPassword) }}
+        {{ form_row(form.acceptTerms, {row_attr: {class: 'checkbox-field'}}) }}
+        {% if legal_ready %}
+            <p class="legal-links"><a href="{{ terms_url }}">Przeczytaj regulamin</a><a href="{{ privacy_url }}">Polityka prywatności</a></p>
+        {% endif %}
+        <button type="submit" {% if not legal_ready %}disabled{% endif %}>Zarejestruj</button>
+    {{ form_end(form) }}
+    <p class="alternate">Masz już konto? <a href="{{ path('app_login') }}">Zaloguj się</a></p>
+{% endblock %}

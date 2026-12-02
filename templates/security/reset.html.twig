@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+{% block title %}Nowe hasło — Wykresix{% endblock %}
+{% block body %}
+    <h1>Ustaw nowe hasło</h1>
+    {{ form_start(form, {attr: {'data-submit-label': 'Zapisywanie…'}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.plainPassword) }}
+        <button type="submit">Zapisz nowe hasło</button>
+    {{ form_end(form) }}
+    <p class="alternate"><a href="{{ path('app_login') }}">Wróć do logowania</a></p>
+{% endblock %}

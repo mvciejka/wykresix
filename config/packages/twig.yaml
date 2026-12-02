@@ -1,0 +1,12 @@
+twig:
+    file_name_pattern: '*.twig'
+    form_themes: ['form/auth_theme.html.twig']
+    globals:
+        terms_url: '%env(APP_TERMS_URL)%'
+        privacy_url: '%env(APP_PRIVACY_URL)%'
+        operator_name: '%env(APP_OPERATOR_NAME)%'
+        contact_email: '%env(APP_CONTACT_EMAIL)%'
+
+when@test:
+    twig:
+        strict_variables: true

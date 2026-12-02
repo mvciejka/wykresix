@@ -1,0 +1,192 @@
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("../fonts/inter-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("../fonts/inter-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    color-scheme: light;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #19283f;
+    background: #f6f8fc;
+    --primary: #3563d9;
+    --primary-hover: #2852bf;
+    --muted: #64748b;
+    --border: #dce3ee;
+    --field-radius: 14px;
+    --error: #a12626;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+[hidden] { display: none !important; }
+
+.account-shell {
+    width: 100%;
+    max-width: 440px;
+    min-height: 100svh;
+    margin-inline: auto;
+    padding: 65px 24px 24px;
+    display: flex;
+    flex-direction: column;
+}
+
+.site-header { flex: 0 0 auto; }
+.brand { display: inline-flex; vertical-align: top; }
+.brand img { display: block; }
+.brand-description {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-weight: 500;
+    line-height: 24px;
+}
+
+.auth-panel { width: 100%; margin-top: 40px; }
+.login-page .auth-panel { margin-top: 94px; }
+h1 { margin: 0 0 28px; font-size: 28px; line-height: 1.3; font-weight: 600; }
+.description { margin: -8px 0 28px; color: var(--muted); }
+
+a { color: var(--primary); text-decoration: none; text-underline-offset: 3px; }
+a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+
+.field { margin-bottom: 24px; }
+.login-page form > .field:first-child { margin-bottom: 22px; }
+.field label { display: block; margin-bottom: 8px; line-height: 20px; font-weight: 400; }
+input:not([type="hidden"]):not([type="checkbox"]) {
+    display: block;
+    width: 100%;
+    min-height: 56px;
+    border: 1px solid var(--border);
+    border-radius: var(--field-radius);
+    padding: 15px 16px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    line-height: 24px;
+}
+input::placeholder { color: var(--muted); opacity: 1; }
+input[aria-invalid="true"] { border-color: var(--error); }
+input:disabled { background: #edf1f7; color: var(--muted); }
+
+.password-control { position: relative; }
+.password-control input { padding-right: 56px !important; }
+.password-toggle {
+    position: absolute;
+    inset: 6px 6px auto auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+}
+.password-toggle:hover { background: #edf1f7; }
+.password-toggle[aria-pressed="true"] { background: #edf1f7; }
+
+.checkbox-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--field-radius);
+    background: #fff;
+}
+input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--primary); }
+.checkbox-field label { flex: 1; margin: 0; line-height: 24px; cursor: pointer; }
+.checkbox-field .field-errors { flex-basis: 100%; }
+
+button {
+    width: 100%;
+    min-height: 52px;
+    border: 1px solid var(--primary);
+    border-radius: var(--field-radius);
+    padding: 13px 16px;
+    background: var(--primary);
+    color: #fff;
+    font: inherit;
+    line-height: 24px;
+    font-weight: 600;
+    cursor: pointer;
+}
+button:hover { background: var(--primary-hover); }
+button:disabled { background: #8b9ac0; border-color: #8b9ac0; cursor: default; }
+
+.forgot-link {
+    display: flex;
+    align-items: center;
+    min-height: 58px;
+    margin-bottom: 76px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--field-radius);
+    background: #fff;
+    line-height: 24px;
+}
+.forgot-link:hover { background: #eef3ff; }
+.alternate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 52px;
+    margin: 20px 0 0;
+    color: var(--muted);
+    text-align: center;
+}
+.alternate a { font-weight: 600; }
+.login-page .alternate { margin-top: 14px; }
+
+.notice { margin: 0 0 24px; padding: 16px; border: 1px solid var(--border); border-radius: var(--field-radius); overflow-wrap: anywhere; }
+.notice-error { border-color: #e1aaa5; background: #fff4f3; color: #8e2020; }
+.notice-success { border-color: #a9cdb6; background: #eff8f2; color: #15583f; }
+.field-errors { margin: 8px 0; padding-left: 20px; color: var(--error); font-size: 16px; }
+.help-text { margin-top: 8px; color: var(--muted); font-size: 16px; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: -8px 0 24px; font-size: 16px; }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-top: auto; padding-top: 24px; color: var(--muted); font-size: 16px; }
+.site-footer a { color: var(--muted); }
+
+.account-details { margin: 0 0 28px; }
+.account-details dt { color: var(--muted); }
+.account-details dd { margin: 4px 0 20px; overflow-wrap: anywhere; }
+.legal-page .account-shell { max-width: 848px; }
+.legal-document h2 { margin-top: 28px; font-size: 21px; font-weight: 600; }
+.legal-document p { overflow-wrap: anywhere; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; top: -100px; left: 16px; z-index: 10; padding: 12px; background: #fff; }
+.skip-link:focus { top: 12px; }
+
+@media (max-width: 359px) {
+    .account-shell { padding-inline: 20px; }
+    .alternate { gap: 4px 8px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    button, a { transition: background-color .15s, color .15s; }
+}

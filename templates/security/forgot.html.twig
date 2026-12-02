@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+{% block title %}Odzyskiwanie hasła — Wykresix{% endblock %}
+{% block body %}
+    {% if console_reset is not null %}
+        <span data-password-reset-console data-reset-url="{{ console_reset.url|default('') }}" hidden></span>
+    {% endif %}
+    <h1>Nie pamiętasz hasła?</h1>
+    <p class="description">Podaj adres e-mail swojego konta. {% if console_delivery %}Link do ustawienia nowego hasła pojawi się w konsoli przeglądarki (F12 → Console).{% else %}Wyślemy Ci link do ustawienia nowego hasła.{% endif %}</p>
+    {{ form_start(form, {attr: {'data-submit-label': 'Wysyłanie…'}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.email, {attr: {placeholder: 'Wpisz adres email'}}) }}
+        <button type="submit">Wyślij link</button>
+    {{ form_end(form) }}
+    <p class="alternate"><a href="{{ path('app_login') }}">Wróć do logowania</a></p>
+{% endblock %}

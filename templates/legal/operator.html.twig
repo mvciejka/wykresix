@@ -1,0 +1,5 @@
+{% if operator_name and contact_email %}
+    <p>Operator aplikacji i administrator danych: {{ operator_name }}. Kontakt: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+{% else %}
+    <p class="notice">Wersja robocza do projektu. Dane operatora aplikacji, administratora danych i adres kontaktowy wymagają uzupełnienia przed publicznym udostępnieniem usługi.</p>
+{% endif %}
