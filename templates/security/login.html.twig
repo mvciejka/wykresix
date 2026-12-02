@@ -6,7 +6,7 @@
     {% if error %}<p class="notice notice-error" role="alert" id="login-error">Nieprawidłowy e-mail lub hasło. Spróbuj ponownie. Jeśli wykonano wiele prób, odczekaj minutę.</p>{% endif %}
     <form method="post" action="{{ path('app_login') }}" data-submit-label="Logowanie…">
         <div class="field">
-            <label for="email">Adres e-mail</label>
+            <label for="email">Email</label>
             <input id="email" name="email" type="email" value="{{ email }}" placeholder="Wpisz adres email" required maxlength="254" autocomplete="username" {% if error %}aria-describedby="login-error"{% endif %}>
         </div>
         <div class="field">
@@ -15,9 +15,13 @@
                 <input id="password" name="password" type="password" placeholder="Wpisz hasło" required autocomplete="current-password" {% if error %}aria-describedby="login-error"{% endif %}>
                 {% include 'form/password_toggle.html.twig' with {input_id: 'password'} %}
             </div>
+            <a class="forgot-link" href="{{ path('app_forgot_password') }}">Nie pamiętasz hasła?</a>
+        </div>
+        <div class="field checkbox-field">
+            <input id="human" name="human" type="checkbox" required>
+            <label for="human">Nie jestem robotem</label>
         </div>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-        <a class="forgot-link" href="{{ path('app_forgot_password') }}">Nie pamiętasz hasła?</a>
         <button type="submit">Zaloguj</button>
     </form>
     <p class="alternate">Nie masz jeszcze konta? <a href="{{ path('app_register') }}">Załóż konto</a></p>

@@ -20,7 +20,7 @@
     color-scheme: light;
     font-family: "Inter", Arial, sans-serif;
     font-size: 16px;
-    line-height: 1.5;
+    line-height: 1.4;
     color: #19283f;
     background: #f6f8fc;
     --primary: #3563d9;
@@ -29,6 +29,7 @@
     --border: #dce3ee;
     --field-radius: 14px;
     --error: #a12626;
+    --page: #e7edf5;
 }
 
 * { box-sizing: border-box; }
@@ -37,28 +38,36 @@ body { margin: 0; min-width: 320px; }
 
 .account-shell {
     width: 100%;
-    max-width: 440px;
+    max-width: 390px;
     min-height: 100svh;
     margin-inline: auto;
-    padding: 65px 24px 24px;
+    padding: 0 0 24px;
     display: flex;
     flex-direction: column;
+    background: #f6f8fc;
 }
 
-.site-header { flex: 0 0 auto; }
-.brand { display: inline-flex; vertical-align: top; }
-.brand img { display: block; }
+.site-header { flex: 0 0 auto; padding: 62px 24px 24px; }
+.brand { display: block; color: var(--primary); text-decoration: none; }
+.brand:hover { text-decoration: none; }
+.brand-name {
+    display: block;
+    color: var(--primary);
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.4;
+}
 .brand-description {
-    margin: 8px 0 0;
+    margin: 4px 0 0;
     color: var(--muted);
+    font-size: 16px;
     font-weight: 500;
-    line-height: 24px;
+    line-height: 1.4;
 }
 
-.auth-panel { width: 100%; margin-top: 40px; }
-.login-page .auth-panel { margin-top: 94px; }
-h1 { margin: 0 0 28px; font-size: 28px; line-height: 1.3; font-weight: 600; }
-.description { margin: -8px 0 28px; color: var(--muted); }
+.auth-panel { width: 100%; margin-top: 0; padding: 8px 24px 0; }
+h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.4; font-weight: 600; }
+.description { margin: 0 0 20px; color: var(--muted); font-size: 15px; }
 
 a { color: var(--primary); text-decoration: none; text-underline-offset: 3px; }
 a:hover { text-decoration: underline; }
@@ -67,20 +76,20 @@ a:focus-visible, button:focus-visible, input:focus-visible {
     outline-offset: 3px;
 }
 
-.field { margin-bottom: 24px; }
-.login-page form > .field:first-child { margin-bottom: 22px; }
-.field label { display: block; margin-bottom: 8px; line-height: 20px; font-weight: 400; }
+.field { margin-bottom: 20px; }
+.field label { display: block; margin-bottom: 8px; font-size: 13px; line-height: 1.4; font-weight: 500; }
 input:not([type="hidden"]):not([type="checkbox"]) {
     display: block;
     width: 100%;
     min-height: 56px;
     border: 1px solid var(--border);
     border-radius: var(--field-radius);
-    padding: 15px 16px;
+    padding: 16px;
     background: #fff;
     color: inherit;
     font: inherit;
-    line-height: 24px;
+    font-size: 15px;
+    line-height: 1.4;
 }
 input::placeholder { color: var(--muted); opacity: 1; }
 input[aria-invalid="true"] { border-color: var(--error); }
@@ -111,25 +120,35 @@ input:disabled { background: #edf1f7; color: var(--muted); }
     align-items: center;
     gap: 12px;
     min-height: 58px;
+    margin-bottom: 0;
     padding: 16px;
     border: 1px solid var(--border);
     border-radius: var(--field-radius);
     background: #fff;
 }
-input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--primary); }
-.checkbox-field label { flex: 1; margin: 0; line-height: 24px; cursor: pointer; }
+input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    margin: 0;
+    border: 1px solid #9caac0;
+    border-radius: 5px;
+    accent-color: var(--primary);
+}
+.checkbox-field label { flex: 1; margin: 0; font-size: 14px; font-weight: 400; line-height: 1.4; cursor: pointer; }
 .checkbox-field .field-errors { flex-basis: 100%; }
 
 button {
     width: 100%;
     min-height: 52px;
-    border: 1px solid var(--primary);
+    border: 0;
     border-radius: var(--field-radius);
-    padding: 13px 16px;
+    padding: 14px 16px;
     background: var(--primary);
     color: #fff;
     font: inherit;
-    line-height: 24px;
+    font-size: 15px;
+    line-height: 1.4;
     font-weight: 600;
     cursor: pointer;
 }
@@ -137,17 +156,14 @@ button:hover { background: var(--primary-hover); }
 button:disabled { background: #8b9ac0; border-color: #8b9ac0; cursor: default; }
 
 .forgot-link {
-    display: flex;
-    align-items: center;
-    min-height: 58px;
-    margin-bottom: 76px;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--field-radius);
-    background: #fff;
-    line-height: 24px;
+    display: inline-flex;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
 }
-.forgot-link:hover { background: #eef3ff; }
+.login-page form button[type="submit"] { margin-top: 56px; }
+.login-page .alternate { margin-top: 14px; font-size: 13px; }
 .alternate {
     display: flex;
     flex-wrap: wrap;
@@ -155,12 +171,12 @@ button:disabled { background: #8b9ac0; border-color: #8b9ac0; cursor: default; }
     justify-content: center;
     gap: 4px;
     min-height: 52px;
-    margin: 20px 0 0;
+    margin: 14px 0 0;
     color: var(--muted);
+    font-size: 13px;
     text-align: center;
 }
 .alternate a { font-weight: 600; }
-.login-page .alternate { margin-top: 14px; }
 
 .notice { margin: 0 0 24px; padding: 16px; border: 1px solid var(--border); border-radius: var(--field-radius); overflow-wrap: anywhere; }
 .notice-error { border-color: #e1aaa5; background: #fff4f3; color: #8e2020; }
@@ -174,7 +190,8 @@ button:disabled { background: #8b9ac0; border-color: #8b9ac0; cursor: default; }
 .account-details { margin: 0 0 28px; }
 .account-details dt { color: var(--muted); }
 .account-details dd { margin: 4px 0 20px; overflow-wrap: anywhere; }
-.legal-page .account-shell { max-width: 848px; }
+.legal-page .account-shell { max-width: 848px; width: min(848px, 100%); }
+.site-footer { padding-inline: 24px; }
 .legal-document h2 { margin-top: 28px; font-size: 21px; font-weight: 600; }
 .legal-document p { overflow-wrap: anywhere; }
 
@@ -182,8 +199,19 @@ button:disabled { background: #8b9ac0; border-color: #8b9ac0; cursor: default; }
 .skip-link { position: absolute; top: -100px; left: 16px; z-index: 10; padding: 12px; background: #fff; }
 .skip-link:focus { top: 12px; }
 
+@media (min-width: 480px) {
+    body { background: var(--page); }
+    .account-shell {
+        min-height: 780px;
+        margin: 32px auto;
+        border-radius: 24px;
+        overflow: hidden;
+    }
+    .legal-page .account-shell { min-height: 100svh; margin: 0 auto; border-radius: 0; }
+}
+
 @media (max-width: 359px) {
-    .account-shell { padding-inline: 20px; }
+    .site-header, .auth-panel, .site-footer { padding-inline: 20px; }
     .alternate { gap: 4px 8px; }
 }
 
