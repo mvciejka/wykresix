@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+{% block title %}Polityka prywatności — Wykresix{% endblock %}
+{% block panel_class %}legal-panel{% endblock %}
+{% block page_class %}legal-page{% endblock %}
+{% block body %}
+    <article class="legal-document">
+        <h1>Polityka prywatności</h1>
+        <p>Wersja 1.0 z 02.12.2026 r. Dokument opisuje przetwarzanie danych przy rejestracji, logowaniu i odzyskiwaniu dostępu do konta Wykresix.</p>
+        {% include 'legal/operator.html.twig' %}
+        <h2>1. Jakie dane przetwarzamy</h2>
+        <p>Przetwarzamy Twoje imię, adres e-mail i zabezpieczony skrót hasła. Hasła nie zapisujemy w postaci jawnej. Obsługujemy także identyfikator i status konta, dane sesji, czas aktywności oraz tymczasowy skrót kodu i termin ważności kodu do zmiany hasła. Adres IP może być przetwarzany przy ograniczaniu prób dostępu i w logach serwera.</p>
+        <h2>2. Cel i podstawa przetwarzania</h2>
+        <p>Dane konta są potrzebne do świadczenia usługi: utworzenia konta, logowania, wylogowania i odzyskania hasła — art. 6 ust. 1 lit. b RODO. Zapobieganie nadużyciom i ochrona kont stanowią prawnie uzasadniony interes administratora — art. 6 ust. 1 lit. f RODO. Podanie danych jest dobrowolne, ale niezbędne do założenia konta.</p>
+        <h2>3. Wiadomości i pliki cookie</h2>
+        <p>Na podany adres wysyłamy wiadomość z kodem do zmiany hasła, gdy poprosisz o odzyskanie dostępu. Kodu nie należy udostępniać innym osobom. Obsługa konta używa niezbędnego pliku cookie sesji, który pozwala utrzymać zalogowanie i chronić formularze. Nie wykorzystujemy go do reklam.</p>
+        <h2>4. Odbiorcy i czas przechowywania</h2>
+        <p>Dostęp do danych mają uprawnione osoby obsługujące usługę oraz dostawcy hostingu i poczty, w zakresie potrzebnym do jej działania. Informacje o konkretnych dostawcach i ewentualnych transferach poza Europejski Obszar Gospodarczy muszą zostać uzupełnione przez administratora przed uruchomieniem publicznej usługi.</p>
+        <p>Dane konta przechowujemy przez okres jego istnienia. Po otrzymaniu żądania usunięcia administrator usuwa je, chyba że dalsze przechowywanie jest wymagane przepisami albo potrzebne do ustalenia lub obrony roszczeń. Kod do resetu wygasa po godzinie; po wykorzystaniu jego skrót jest usuwany. Logi bezpieczeństwa powinny być przechowywane wyłącznie przez okres niezbędny do ochrony usługi, określony przed jej publicznym uruchomieniem.</p>
+        <h2>5. Twoje prawa</h2>
+        <p>Na zasadach przewidzianych w RODO możesz żądać dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przeniesienia. Możesz wnieść sprzeciw wobec przetwarzania opartego na prawnie uzasadnionym interesie. W sprawie realizacji praw skontaktuj się z administratorem. Masz prawo złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych.</p>
+        <p>Danych konta nie wykorzystujemy do zautomatyzowanego podejmowania decyzji ani profilowania.</p>
+        <p>Podstawa prawna: <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=pl">ogólne rozporządzenie o ochronie danych (RODO)</a>.</p>
+    </article>
+    <p class="alternate"><a href="{{ path('app_register') }}">Wróć do rejestracji</a></p>
+{% endblock %}

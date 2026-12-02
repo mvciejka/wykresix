@@ -1,0 +1,47 @@
+security:
+    password_hashers:
+        App\Entity\Uzytkownik: auto
+    providers:
+        app_users:
+            entity:
+                class: App\Entity\Uzytkownik
+    firewalls:
+        dev:
+            pattern: ^/(_profiler|_wdt)/
+            security: false
+        main:
+            lazy: true
+            provider: app_users
+            user_checker: App\Security\AccountChecker
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                username_parameter: email
+                password_parameter: password
+                enable_csrf: true
+                default_target_path: app_account
+                always_use_default_target_path: true
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
+            logout:
+                path: app_logout
+                target: app_login
+                enable_csrf: true
+                invalidate_session: true
+    access_control:
+        - { path: ^/(logowanie|rejestracja|odzyskaj-haslo|reset-hasla|regulamin|polityka-prywatnosci)(/|$), roles: PUBLIC_ACCESS, requires_channel: '%app.required_channel%' }
+        - { path: ^/, roles: ROLE_USER, requires_channel: '%app.required_channel%' }
+
+when@prod:
+    parameters:
+        app.required_channel: https
+
+when@test:
+    security:
+        password_hashers:
+            App\Entity\Uzytkownik:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10
