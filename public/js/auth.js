@@ -1,10 +1,6 @@
 const resetConsole = document.querySelector('[data-password-reset-console]');
-if (resetConsole) {
-    if (resetConsole.dataset.resetUrl) {
-        console.info('Wykresix — link do resetowania hasła:', resetConsole.dataset.resetUrl);
-    } else {
-        console.info('Wykresix — link nie został wygenerowany. Sprawdź, czy podano adres istniejącego konta, lub spróbuj ponownie później.');
-    }
+if (resetConsole && resetConsole.dataset.resetCode) {
+    console.info('Wykresix — kod do resetowania hasła:', resetConsole.dataset.resetCode);
 }
 
 document.querySelectorAll('[data-password-toggle]').forEach((button) => {

@@ -62,9 +62,16 @@ class Uzytkownik implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
+    public static function normalizeEmail(string $email): string
+    {
+        $email = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\s]+/u', '', $email) ?? '';
+
+        return mb_strtolower($email, 'UTF-8');
+    }
+
     public function setEmail(string $email): static
     {
-        $this->email = mb_strtolower(trim($email));
+        $this->email = self::normalizeEmail($email);
 
         return $this;
     }

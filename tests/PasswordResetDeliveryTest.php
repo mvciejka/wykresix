@@ -15,8 +15,6 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-
 final class PasswordResetDeliveryTest extends TestCase
 {
     #[DataProvider('missingGatewayConfigurations')]
@@ -35,12 +33,12 @@ final class PasswordResetDeliveryTest extends TestCase
         $mailer->expects(self::never())->method('send');
         $stream = fopen('php://memory', 'w+');
         try {
-            $url = $this->service($dsn, $connection, $mailer, new Logger('info', $stream))->request('jan@example.test', '192.0.2.1');
+            $code = $this->service($dsn, $connection, $mailer, new Logger('info', $stream))->request('jan@example.test', '192.0.2.1');
             rewind($stream);
             self::assertSame('', stream_get_contents($stream));
-            self::assertNotNull($url);
-            self::assertSame(1, preg_match('~https://wykresix\.example/reset-hasla/([a-f0-9]{64})~', $url, $matches));
-            self::assertSame(hash('sha256', $matches[1]), $storedHash);
+            self::assertNotNull($code);
+            self::assertMatchesRegularExpression('/\A\d{6}\z/', $code);
+            self::assertSame(hash('sha256', $code), $storedHash);
         } finally {
             fclose($stream);
         }
@@ -62,12 +60,12 @@ final class PasswordResetDeliveryTest extends TestCase
         $stream = fopen('php://memory', 'w+');
         try {
             $reset = $this->service(null, $connection, $mailer, new Logger('info', $stream), 'dev');
-            $urls = [];
+            $codes = [];
             for ($i = 0; $i < 6; ++$i) {
-                $urls[] = $reset->request('jan@example.test', '192.0.2.1');
-                self::assertNotNull($urls[$i]);
+                $codes[] = $reset->request('jan@example.test', '192.0.2.1');
+                self::assertNotNull($codes[$i]);
             }
-            self::assertCount(6, array_unique($urls));
+            self::assertCount(6, array_unique($codes));
         } finally {
             fclose($stream);
         }
@@ -80,7 +78,7 @@ final class PasswordResetDeliveryTest extends TestCase
         $mailer = $this->createMock(MailerInterface::class);
         $mailer->expects(self::once())->method('send')->with(self::callback(static function (Email $email): bool {
             return $email->getTo()[0]->getAddress() === 'jan@example.test'
-                && preg_match('~https://wykresix\.example/reset-hasla/[a-f0-9]{64}~', $email->getTextBody()) === 1;
+                && preg_match('/Kod do ustawienia nowego hasła w Wykresix: \d{6}/', $email->getTextBody()) === 1;
         }));
         $stream = fopen('php://memory', 'w+');
         try {
@@ -113,7 +111,7 @@ final class PasswordResetDeliveryTest extends TestCase
             rewind($stream);
             $output = stream_get_contents($stream);
             self::assertStringContainsString('Nie udało się wysłać wiadomości', $output);
-            self::assertStringNotContainsString('/reset-hasla/', $output);
+            self::assertStringNotContainsString('Kod do ustawienia', $output);
             self::assertSame([7, $updates[0][0]], $updates[1]);
         } finally {
             fclose($stream);
@@ -127,13 +125,10 @@ final class PasswordResetDeliveryTest extends TestCase
         $users->method('loadUserByIdentifier')->willReturn($user);
         $em = $this->createMock(EntityManagerInterface::class);
         $em->method('getConnection')->willReturn($connection);
-        $urls = $this->createMock(UrlGeneratorInterface::class);
-        $urls->method('generate')->willReturnCallback(static fn (string $route, array $parameters): string => '/reset-hasla/'.$parameters['token']);
-
         return new PasswordResetService(
-            $users, $em, $mailer, $urls, $logger,
+            $users, $em, $mailer, $logger,
             new RateLimiterFactory(['id' => 'password_reset_test', 'policy' => 'fixed_window', 'limit' => 5, 'interval' => '1 hour'], new InMemoryStorage()),
-            'noreply@wykresix.example', 'https://wykresix.example', $dsn, $environment,
+            'noreply@wykresix.example', $dsn, $environment,
         );
     }
 }

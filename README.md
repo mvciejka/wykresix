@@ -22,7 +22,7 @@ wyświetlane są dane bieżącego konta i przycisk wylogowania.
 | SRS KON-4, KON-5, INT-1; WBS `in!E24`, `in!E28` | Logowanie e-mailem i hasłem; polski komunikat błędu; ograniczenie liczby prób. |
 | SRS KON-6, ZAB-6; WBS `in!E41` | Wylogowanie przez POST, kontrola CSRF i unieważnienie sesji. |
 | SRS KON-7, INT-2; WBS `in!E29:E30` | Publiczny regulamin i polityka prywatności, linki w formularzu rejestracji. |
-| WBS `in!E25` i wymaganie użytkownika | Reset hasła przez e-mail: losowy token, w bazie tylko SHA-256, ważność godzina, atomowe jednorazowe wykorzystanie, limity prób. |
+| WBS `in!E25` i wymaganie użytkownika | Reset hasła przez e-mail: 6-cyfrowy kod, w bazie tylko SHA-256, ważność godzina, atomowe jednorazowe wykorzystanie, limity prób. |
 | SRS DAT-11, DAT-12, PROG-8, ZAB-1–3, ZAB-5, ZAB-10 | Haszowanie haseł Symfony; domyślnie zamknięty filtr ORM właściciela; kontrola właściciela przy zapisie, aktualizacji i usuwaniu. |
 | SRS ZAB-7 | Zakończenie sesji po 30 minutach braku aktywności, sprawdzane po stronie serwera. |
 | SRS ZAB-4, KOM-1–2 | W środowisku `prod` wymagane HTTPS; wdrożenie wymaga certyfikatu TLS na serwerze lub reverse proxy. |
@@ -39,29 +39,26 @@ właściciela istniejącego rekordu.
 ### Poczta i reset hasła
 
 Gdy `MAILER_DSN` jest pusty, niezdefiniowany lub ustawiony na `null://null`,
-w lokalnym środowisku `dev` aplikacja wypisuje link resetowania hasła w konsoli
-przeglądarki: **F12 → Console**. Po wysłaniu formularza dla istniejącego konta
-link pojawi się w komunikacie `Wykresix — link do resetowania hasła`.
-Nie wymaga to żadnej dodatkowej usługi. Gdy link nie powstanie (np. nie ma konta
-lub konto nie jest aktywne), konsola pokaże informację o braku wygenerowanego linku.
+w lokalnym środowisku `dev` kod resetowania hasła trafia do konsoli przeglądarki
+(F12 → Console), a nie na ekran. Po wysłaniu formularza dla istniejącego konta
+konsola pokaże `Wykresix — kod do resetowania hasła` i sześć cyfr. Strona mówi
+tylko, że kod zostanie wysłany na e-mail. Nie wymaga to żadnej dodatkowej usługi.
 Ten lokalny wariant umożliwia powtarzanie prób bez limitów wysyłki; każda próba
-generuje nowy link i unieważnia poprzedni. Limity pozostają aktywne dla poczty
-i poza środowiskiem `dev`.
-W innych środowiskach link nie jest udostępniany przeglądarce; przed wdrożeniem
-należy skonfigurować bramkę pocztową.
+generuje nowy kod i unieważnia poprzedni. Limity pozostają aktywne dla poczty
+i poza środowiskiem `dev`. W innych środowiskach kod nie jest udostępniany
+przeglądarce; przed wdrożeniem należy skonfigurować bramkę pocztową.
 
-Po ustawieniu `MAILER_DSN` na adres bramki pocztowej aplikacja wysyła wiadomość
-e-mail i nie wypisuje linku do konsoli. Błąd skonfigurowanego SMTP jest logowany,
-a niedostarczony token zostaje unieważniony. Link prowadzi do formularza zmiany
-hasła; po otwarciu token znika z adresu strony. Udany reset unieważnia stary token
-oraz wcześniejsze zalogowane sesje.
+Po ustawieniu `MAILER_DSN` na adres bramki pocztowej aplikacja wysyła kod
+e-mailem i nie wypisuje go do konsoli. Błąd skonfigurowanego SMTP jest logowany,
+a niedostarczony kod zostaje unieważniony. Kod wpisuje się na stronie odzyskiwania
+hasła. Udany reset unieważnia stary kod oraz wcześniejsze zalogowane sesje.
 
 W `.env.local` lub zmiennych środowiska ustaw przed wdrożeniem:
 
 - `APP_SECRET`: własny losowy sekret.
 - `APP_BASE_URL`: właściwy adres aplikacji z HTTPS, używany w wiadomościach,
   niezależnie od nagłówka Host żądania.
-- `MAILER_DSN`: dane serwera SMTP; domyślnie pusty, aby wypisywać link do konsoli.
+- `MAILER_DSN`: dane serwera SMTP; domyślnie pusty, aby wypisywać kod do konsoli.
 - `MAILER_FROM`: prawdziwy adres nadawcy dla serwera pocztowego.
 - `APP_OPERATOR_NAME` i `APP_CONTACT_EMAIL`: prawdziwe dane operatora i kontaktu.
 - `APP_TERMS_URL` i `APP_PRIVACY_URL`: domyślnie `/regulamin`

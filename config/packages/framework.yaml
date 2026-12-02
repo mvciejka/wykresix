@@ -16,6 +16,10 @@ framework:
             policy: fixed_window
             limit: 5
             interval: '1 hour'
+        password_reset_verify:
+            policy: fixed_window
+            limit: 10
+            interval: '15 minutes'
 
     #esi: true
     #fragments: true

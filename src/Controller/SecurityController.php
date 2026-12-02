@@ -14,10 +14,11 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class SecurityController extends AbstractController
 {
@@ -83,35 +84,51 @@ final class SecurityController extends AbstractController
         $consoleReset = $request->getSession()->remove('dev_password_reset_console');
         $form = $this->createForm(ForgotPasswordType::class)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $url = $reset->request($form->get('email')->getData(), $request->getClientIp() ?? 'unknown');
-            if ($consoleDelivery) {
-                $request->getSession()->set('dev_password_reset_console', ['url' => $url]);
-                $this->addFlash('success', 'Jeśli istnieje aktywne konto z tym adresem, link do ustawienia nowego hasła pojawi się w konsoli przeglądarki (F12 → Console).');
-            } else {
-                $this->addFlash('success', 'Jeśli istnieje aktywne konto z tym adresem, wyślemy na nie link do ustawienia nowego hasła. Sprawdź także folder spam.');
+            $code = $reset->request($form->get('email')->getData(), $request->getClientIp() ?? 'unknown');
+            if ($consoleDelivery && is_string($code) && $code !== '') {
+                $request->getSession()->set('dev_password_reset_console', ['code' => $code]);
             }
+            $this->addFlash('success', 'Kod wyślemy na podany adres e-mail.');
 
             return $this->redirectToRoute('app_forgot_password', status: Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('security/forgot.html.twig', ['form' => $form, 'console_delivery' => $consoleDelivery, 'console_reset' => $consoleDelivery ? $consoleReset : null]);
+        $consoleCode = $consoleDelivery ? ($consoleReset['code'] ?? null) : null;
+
+        return $this->render('security/forgot.html.twig', [
+            'form' => $form,
+            'console_code' => is_string($consoleCode) && $consoleCode !== '' ? $consoleCode : null,
+        ]);
     }
 
-    #[Route('/reset-hasla/{token}', name: 'app_reset_accept', methods: ['GET'])]
-    public function acceptReset(string $token, Request $request, UzytkownikRepository $users): Response
-    {
-        $request->getSession()->remove('password_reset_hash');
-        if (preg_match('/\A[a-f0-9]{64}\z/', $token) === 1) {
-            $hash = hash('sha256', $token);
-            if ($users->findForPasswordReset($hash)) {
-                $request->getSession()->set('password_reset_hash', $hash);
+    #[Route('/reset-hasla/kod', name: 'app_reset_code', methods: ['POST'])]
+    public function submitCode(
+        Request $request,
+        UzytkownikRepository $users,
+        #[Autowire(service: 'limiter.password_reset_verify')]
+        RateLimiterFactoryInterface $attempts,
+    ): Response {
+        if (!$this->isCsrfTokenValid('reset_code', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Formularz wygasł. Poproś o nowy kod.');
 
-                // Remove the token from the address bar before showing the form.
-                return $this->redirectToRoute('app_reset_password');
-            }
+            return $this->redirectToRoute('app_forgot_password', status: Response::HTTP_SEE_OTHER);
+        }
+        if (!$attempts->create(hash('sha256', $request->getClientIp() ?? 'unknown'))->consume()->isAccepted()) {
+            $this->addFlash('error', 'Zbyt wiele prób. Odczekaj i poproś o nowy kod.');
+
+            return $this->redirectToRoute('app_forgot_password', status: Response::HTTP_SEE_OTHER);
         }
 
-        return $this->invalidReset($request);
+        $code = (string) $request->request->get('code', '');
+        if (preg_match('/\A\d{6}\z/', $code) === 1 && $users->findForPasswordReset(hash('sha256', $code))) {
+            $request->getSession()->set('password_reset_hash', hash('sha256', $code));
+
+            return $this->redirectToRoute('app_reset_password');
+        }
+
+        $this->addFlash('error', 'Kod jest nieprawidłowy lub wygasł.');
+
+        return $this->redirectToRoute('app_forgot_password', status: Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/reset-hasla', name: 'app_reset_password', methods: ['GET', 'POST'])]
@@ -142,7 +159,7 @@ final class SecurityController extends AbstractController
     private function invalidReset(Request $request): Response
     {
         $request->getSession()->remove('password_reset_hash');
-        $this->addFlash('error', 'Link jest nieprawidłowy lub wygasł. Poproś o nowy link.');
+        $this->addFlash('error', 'Kod jest nieprawidłowy lub wygasł. Poproś o nowy kod.');
 
         return $this->redirectToRoute('app_forgot_password', status: Response::HTTP_SEE_OTHER);
     }

@@ -1,7 +1,9 @@
 {% extends 'base.html.twig' %}
 {% block title %}Nowe hasło — Wykresix{% endblock %}
+{% block page_class %}reset-page{% endblock %}
 {% block body %}
     <h1>Ustaw nowe hasło</h1>
+    <p class="description">Wybierz nowe hasło do konta. Minimum 6 znaków, w tym jedna cyfra.</p>
     {{ form_start(form, {attr: {'data-submit-label': 'Zapisywanie…'}}) }}
         {{ form_errors(form) }}
         {{ form_row(form.plainPassword) }}

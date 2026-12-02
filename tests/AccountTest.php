@@ -19,7 +19,6 @@ use Psr\Log\NullLogger;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class AccountTest extends WebTestCase
 {
@@ -199,18 +198,23 @@ final class AccountTest extends WebTestCase
     public function testPasswordResetIsSentByEmailAndCanOnlyBeUsedOnce(): void
     {
         $this->createUser();
-        $this->requestReset();
+        $this->requestReset('Jan@Example.com');
         self::assertResponseRedirects('/odzyskaj-haslo', 303);
         self::assertEmailCount(1);
         $message = self::getMailerMessage();
-        self::assertEmailTextBodyContains($message, 'Link jest jednorazowy');
+        self::assertEmailTextBodyContains($message, 'Kod jest jednorazowy');
         self::assertSame('jan@example.com', $message->getTo()[0]->getAddress());
-        preg_match('~https://wykresix\.example/reset-hasla/([a-f0-9]{64})~', $message->getTextBody(), $matches);
+        preg_match('/Kod do ustawienia nowego hasła w Wykresix: (\d{6})/', $message->getTextBody(), $matches);
         self::assertCount(2, $matches);
-        $token = $matches[1];
+        $code = $matches[1];
         $em = self::getContainer()->get(EntityManagerInterface::class);
-        self::assertSame(hash('sha256', $token), $em->getConnection()->fetchOne('SELECT reset_token_hash FROM uzytkownik'));
-        $this->client->request('GET', '/reset-hasla/'.$token);
+        self::assertSame(hash('sha256', $code), $em->getConnection()->fetchOne('SELECT reset_token_hash FROM uzytkownik'));
+        $this->client->followRedirect();
+        self::assertSelectorNotExists('[data-password-reset-console]');
+        self::assertStringNotContainsString('F12', $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('nie istnieje', $this->client->getResponse()->getContent());
+        self::assertSelectorTextContains('body', 'Kod wyślemy na podany adres e-mail.');
+        $this->client->submitForm('Potwierdź kod', ['code' => $code]);
         self::assertResponseRedirects('/reset-hasla');
         self::assertResponseHeaderSame('Referrer-Policy', 'no-referrer');
         $this->client->followRedirect();
@@ -219,7 +223,8 @@ final class AccountTest extends WebTestCase
             'reset_password[plainPassword][second]' => 'abc123',
         ]);
         self::assertResponseRedirects('/logowanie', 303);
-        $this->client->request('GET', '/reset-hasla/'.$token);
+        $this->client->request('GET', '/odzyskaj-haslo');
+        $this->client->submitForm('Potwierdź kod', ['code' => $code]);
         self::assertResponseRedirects('/odzyskaj-haslo', 303);
         $this->login(password: self::PASSWORD);
         self::assertResponseRedirects('/logowanie');
@@ -233,7 +238,9 @@ final class AccountTest extends WebTestCase
         self::assertResponseRedirects('/odzyskaj-haslo', 303);
         self::assertEmailCount(0);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('body', 'Jeśli istnieje aktywne konto z tym adresem');
+        self::assertSelectorTextContains('body', 'Kod wyślemy na podany adres e-mail.');
+        self::assertStringNotContainsString('nie istnieje', $this->client->getResponse()->getContent());
+        self::assertSelectorNotExists('[data-password-reset-console]');
     }
 
     public function testMissingGatewayDoesNotExposeResetLinkOutsideDevelopment(): void
@@ -247,10 +254,9 @@ final class AccountTest extends WebTestCase
             $container->get(UzytkownikRepository::class),
             $container->get(EntityManagerInterface::class),
             $mailer,
-            $container->get(UrlGeneratorInterface::class),
             new NullLogger(),
             new RateLimiterFactory(['id' => 'console_reset_test', 'policy' => 'fixed_window', 'limit' => 5, 'interval' => '1 hour'], new InMemoryStorage()),
-            'noreply@wykresix.example', 'https://wykresix.example', null,
+            'noreply@wykresix.example', null,
         );
         $container->set(PasswordResetService::class, $reset);
         $this->requestReset();
@@ -265,8 +271,9 @@ final class AccountTest extends WebTestCase
     {
         $this->createUser();
         $this->requestReset();
-        preg_match('~/reset-hasla/([a-f0-9]{64})~', self::getMailerMessage()->getTextBody(), $matches);
-        $this->client->request('GET', '/reset-hasla/'.$matches[1]);
+        preg_match('/Wykresix: (\d{6})/', self::getMailerMessage()->getTextBody(), $matches);
+        $this->client->followRedirect();
+        $this->client->submitForm('Potwierdź kod', ['code' => $matches[1]]);
         $this->client->followRedirect();
         $this->client->submitForm('Zapisz nowe hasło', [
             'reset_password[plainPassword][first]' => 'abc12',
@@ -283,15 +290,17 @@ final class AccountTest extends WebTestCase
     {
         $this->createUser();
         $this->requestReset();
-        preg_match('~/reset-hasla/([a-f0-9]{64})~', self::getMailerMessage()->getTextBody(), $first);
+        preg_match('/Wykresix: (\d{6})/', self::getMailerMessage()->getTextBody(), $first);
         self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE uzytkownik SET reset_requested_at = ?', ['2000-01-01 00:00:00']);
         $this->requestReset();
         self::assertEmailCount(1);
-        preg_match('~/reset-hasla/([a-f0-9]{64})~', self::getMailerMessage()->getTextBody(), $second);
+        preg_match('/Wykresix: (\d{6})/', self::getMailerMessage()->getTextBody(), $second);
         self::assertNotSame($first[1], $second[1]);
-        $this->client->request('GET', '/reset-hasla/'.$first[1]);
+        $this->client->followRedirect();
+        $this->client->submitForm('Potwierdź kod', ['code' => $first[1]]);
         self::assertResponseRedirects('/odzyskaj-haslo', 303);
-        $this->client->request('GET', '/reset-hasla/'.$second[1]);
+        $this->client->followRedirect();
+        $this->client->submitForm('Potwierdź kod', ['code' => $second[1]]);
         self::assertResponseRedirects('/reset-hasla');
     }
 
@@ -310,7 +319,7 @@ final class AccountTest extends WebTestCase
     {
         $this->createUser();
         $this->client->request('GET', '/odzyskaj-haslo');
-        $this->client->submitForm('Wyślij link', ['forgot_password[email]' => 'invalid', 'forgot_password[_token]' => 'invalid']);
+        $this->client->submitForm('Wyślij kod', ['forgot_password[email]' => 'invalid', 'forgot_password[_token]' => 'invalid']);
         self::assertResponseStatusCodeSame(422);
         self::assertEmailCount(0);
     }
@@ -318,14 +327,18 @@ final class AccountTest extends WebTestCase
     public function testExpiredAndMalformedResetTokensAreRejected(): void
     {
         $user = $this->createUser();
-        $token = str_repeat('a', 64);
         self::getContainer()->get(EntityManagerInterface::class)->getConnection()->update('uzytkownik', [
-            'reset_token_hash' => hash('sha256', $token), 'reset_expires_at' => '2000-01-01 00:00:00',
+            'reset_token_hash' => hash('sha256', '123456'), 'reset_expires_at' => '2000-01-01 00:00:00',
         ], ['id' => $user->getId()]);
-        foreach ([$token, 'invalid', str_repeat('b', 64)] as $invalid) {
-            $this->client->request('GET', '/reset-hasla/'.$invalid);
+        $this->client->request('GET', '/odzyskaj-haslo');
+        foreach (['123456', '000000', '12'] as $invalid) {
+            $this->client->submitForm('Potwierdź kod', ['code' => $invalid]);
             self::assertResponseRedirects('/odzyskaj-haslo', 303);
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('body', 'Kod jest nieprawidłowy lub wygasł.');
         }
+        $this->client->submitForm('Potwierdź kod', ['code' => '123456', '_token' => 'invalid']);
+        self::assertResponseRedirects('/odzyskaj-haslo', 303);
         $this->client->request('GET', '/reset-hasla');
         self::assertResponseRedirects('/odzyskaj-haslo', 303);
     }
@@ -503,6 +516,6 @@ final class AccountTest extends WebTestCase
     private function requestReset(string $email = 'jan@example.com'): void
     {
         $this->client->request('GET', '/odzyskaj-haslo');
-        $this->client->submitForm('Wyślij link', ['forgot_password[email]' => $email]);
+        $this->client->submitForm('Wyślij kod', ['forgot_password[email]' => $email]);
     }
 }

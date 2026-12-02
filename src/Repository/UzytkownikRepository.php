@@ -19,7 +19,17 @@ class UzytkownikRepository extends ServiceEntityRepository implements UserLoader
 
     public function loadUserByIdentifier(string $identifier): ?Uzytkownik
     {
-        return $this->findOneBy(['email' => mb_strtolower(trim($identifier))]);
+        $email = Uzytkownik::normalizeEmail($identifier);
+        if ($email === '') {
+            return null;
+        }
+
+        return $this->createQueryBuilder('u')
+            ->where('LOWER(TRIM(u.email)) = :email')
+            ->setParameter('email', $email)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     public function findForPasswordReset(string $hash): ?Uzytkownik

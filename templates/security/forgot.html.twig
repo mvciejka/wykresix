@@ -1,15 +1,25 @@
 {% extends 'base.html.twig' %}
 {% block title %}Odzyskiwanie hasła — Wykresix{% endblock %}
+{% block page_class %}reset-page{% endblock %}
 {% block body %}
-    {% if console_reset is not null %}
-        <span data-password-reset-console data-reset-url="{{ console_reset.url|default('') }}" hidden></span>
+    {% if console_code %}
+        <span data-password-reset-console data-reset-code="{{ console_code }}" hidden></span>
     {% endif %}
     <h1>Nie pamiętasz hasła?</h1>
-    <p class="description">Podaj adres e-mail swojego konta. {% if console_delivery %}Link do ustawienia nowego hasła pojawi się w konsoli przeglądarki (F12 → Console).{% else %}Wyślemy Ci link do ustawienia nowego hasła.{% endif %}</p>
+    <p class="description">Podaj adres e-mail konta. Wyślemy na niego kod do ustawienia nowego hasła.</p>
     {{ form_start(form, {attr: {'data-submit-label': 'Wysyłanie…'}}) }}
         {{ form_errors(form) }}
         {{ form_row(form.email, {attr: {placeholder: 'Wpisz adres email'}}) }}
-        <button type="submit">Wyślij link</button>
+        <button type="submit">Wyślij kod</button>
     {{ form_end(form) }}
+    <form method="post" action="{{ path('app_reset_code') }}" data-submit-label="Sprawdzanie…">
+        <div class="field">
+            <label for="code">Kod</label>
+            <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" required placeholder="Wpisz kod" aria-describedby="code-help">
+            <p class="help-text" id="code-help">Kod ma 6 cyfr.</p>
+        </div>
+        <input type="hidden" name="_token" value="{{ csrf_token('reset_code') }}">
+        <button type="submit">Potwierdź kod</button>
+    </form>
     <p class="alternate"><a href="{{ path('app_login') }}">Wróć do logowania</a></p>
 {% endblock %}

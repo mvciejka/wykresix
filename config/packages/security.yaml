@@ -5,7 +5,6 @@ security:
         app_users:
             entity:
                 class: App\Entity\Uzytkownik
-                property: email
     firewalls:
         dev:
             pattern: ^/(_profiler|_wdt)/
