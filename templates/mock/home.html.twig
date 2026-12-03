@@ -1,0 +1,36 @@
+{% extends 'mock/layout.html.twig' %}
+{% block title %}Pomiary zdrowia — Wykresix{% endblock %}
+{% block body %}
+    <header class="mock-head">
+        <p class="mock-kicker">Twój dziennik</p>
+        <h1>Pomiary zdrowia</h1>
+    </header>
+    {% for category in [
+        {id: 'pressure-heading', title: 'Ciśnienie', kind: 'cisnienie', file: 'pomiary-cisnienia.csv'},
+        {id: 'pulse-heading', title: 'Tętno', kind: 'tetno', file: 'pomiary-tetna.csv'}
+    ] %}
+        <section class="mock-block" aria-labelledby="{{ category.id }}">
+            <h2 id="{{ category.id }}">{{ category.title }}</h2>
+            <div class="mock-tiles">
+                <a class="mock-tile" href="{{ path('app_mock_add', {kind: category.kind}) }}">
+                    <img src="{{ app.request.basePath }}/images/mock/plus.svg" width="24" height="24" alt="">
+                    <span>Dodaj pomiar</span>
+                </a>
+                <a class="mock-tile" href="{{ path('app_mock_chart', {kind: category.kind}) }}">
+                    <img src="{{ app.request.basePath }}/images/mock/chart.svg" width="24" height="24" alt="">
+                    <span>Wykres</span>
+                </a>
+            </div>
+            <a class="mock-row" href="{{ path('app_mock_edit', {kind: category.kind}) }}">
+                <img src="{{ app.request.basePath }}/images/mock/edit.svg" width="24" height="24" alt="">
+                <span>Edycja pomiarów</span>
+                <img src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+            </a>
+            <a class="mock-row" href="{{ app.request.basePath }}/samples/{{ category.file }}" download="{{ category.file }}">
+                <img src="{{ app.request.basePath }}/images/mock/download.svg" width="24" height="24" alt="">
+                <span>Eksportuj pomiary</span>
+                <img src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+            </a>
+        </section>
+    {% endfor %}
+{% endblock %}

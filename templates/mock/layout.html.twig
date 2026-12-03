@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>{% block title %}Wykresix{% endblock %}</title>
+    <link rel="stylesheet" href="{{ app.request.basePath }}/css/mock.css">
+    <script src="{{ app.request.basePath }}/js/mock.js" defer></script>
+</head>
+<body class="mock-page">
+    <a class="skip-link" href="#content">Przejdź do treści</a>
+    <div class="mock-shell">
+        <main id="content">
+            {% block body %}{% endblock %}
+        </main>
+        <footer class="mock-footer">
+            <a href="{{ path('app_account') }}">Moje konto</a>
+            {% if terms_url %}<a href="{{ terms_url }}">Regulamin</a>{% endif %}
+            {% if privacy_url %}<a href="{{ privacy_url }}">Polityka prywatności</a>{% endif %}
+        </footer>
+    </div>
+</body>
+</html>

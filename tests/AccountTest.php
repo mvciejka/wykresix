@@ -108,8 +108,10 @@ final class AccountTest extends WebTestCase
     {
         $this->createUser();
         $this->login(' JAN@EXAMPLE.COM ');
-        self::assertResponseRedirects('/konto');
+        self::assertResponseRedirects('/');
         $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Pomiary zdrowia');
+        $this->client->request('GET', '/konto');
         self::assertSelectorTextContains('body', 'jan@example.com');
         self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('no-store'));
         $oldCookies = clone $this->client->getCookieJar();
@@ -229,7 +231,7 @@ final class AccountTest extends WebTestCase
         $this->login(password: self::PASSWORD);
         self::assertResponseRedirects('/logowanie');
         $this->login(password: 'abc123');
-        self::assertResponseRedirects('/konto');
+        self::assertResponseRedirects('/');
     }
 
     public function testUnknownEmailHasTheSameResetConfirmation(): void

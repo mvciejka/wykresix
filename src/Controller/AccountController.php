@@ -10,12 +10,6 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class AccountController extends AbstractController
 {
-    #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function home(): Response
-    {
-        return $this->redirectToRoute('app_account');
-    }
-
     #[Route('/konto', name: 'app_account', methods: ['GET'])]
     public function account(#[CurrentUser] Uzytkownik $user): Response
     {
