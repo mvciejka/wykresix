@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+{% block title %}Regulamin — Wykresix{% endblock %}
+{% block panel_class %}legal-panel{% endblock %}
+{% block page_class %}legal-page{% endblock %}
+{% block body %}
+    <article class="legal-document">
+        <h1>Regulamin aplikacji Wykresix</h1>
+        <p>Wersja 1.0 z 02.12.2026 r. Regulamin obejmuje utworzenie i obsługę konta użytkownika.</p>
+        {% include 'legal/operator.html.twig' %}
+        <h2>1. Korzystanie z aplikacji</h2>
+        <p>Obsługa konta jest bezpłatna. Do korzystania potrzebujesz przeglądarki internetowej, połączenia z internetem i dostępu do podanego adresu e-mail. Rejestracja wymaga podania imienia, adresu e-mail i hasła oraz zaakceptowania regulaminu.</p>
+        <h2>2. Twoje konto</h2>
+        <p>Jeden adres e-mail może być przypisany do jednego konta. Podaj adres, do którego masz dostęp. Nie udostępniaj hasła innym osobom ani nie korzystaj z cudzego konta. Nie używaj aplikacji do działań niezgodnych z prawem lub naruszających prawa innych osób.</p>
+        <h2>3. Logowanie i bezpieczeństwo</h2>
+        <p>Logujesz się adresem e-mail i hasłem. Możesz wylogować się w widoku swojego konta. Sesja wygasa po 30 minutach bezczynności. Po zakończeniu korzystania na wspólnym urządzeniu wyloguj się.</p>
+        <p>Jeżeli zapomnisz hasła, możesz poprosić o kod do jego zmiany. Kod przesyłamy na adres konta. Jest ważny przez godzinę i można go użyć tylko raz. Zmiana hasła unieważnia wcześniejsze zalogowane sesje.</p>
+        <h2>4. Dane i prywatność</h2>
+        <p>Zasady przetwarzania danych opisuje <a href="{{ path('app_privacy') }}">polityka prywatności</a>. Nie próbuj uzyskiwać dostępu do cudzych danych ani omijać zabezpieczeń aplikacji.</p>
+        <h2>5. Kontakt, reklamacje i zakończenie korzystania</h2>
+        <p>Problemy z kontem, reklamacje oraz prośby o sprostowanie danych lub usunięcie konta możesz zgłaszać operatorowi pod adresem kontaktowym wskazanym powyżej. Opisz problem bez podawania hasła lub kodu do jego resetu. Możesz w każdej chwili zakończyć korzystanie z aplikacji i poprosić o usunięcie konta.</p>
+        <h2>6. Zmiany regulaminu</h2>
+        <p>W przypadku zmiany zasad obsługi kont operator udostępni nową wersję regulaminu z datą obowiązywania i informacją o zmianach. Postanowienia regulaminu nie ograniczają praw wynikających z obowiązujących przepisów.</p>
+    </article>
+    <p class="alternate"><a href="{{ path('app_register') }}">Wróć do rejestracji</a></p>
+{% endblock %}

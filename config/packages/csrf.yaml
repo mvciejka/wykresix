@@ -1,0 +1,4 @@
+# Session-backed tokens are validated for every authentication form.
+framework:
+    form:
+        csrf_protection: true

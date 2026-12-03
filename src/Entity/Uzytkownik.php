@@ -4,9 +4,14 @@ namespace App\Entity;
 
 use App\Repository\UzytkownikRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UzytkownikRepository::class)]
-class Uzytkownik
+#[UniqueEntity(fields: ['email'], message: 'Ten adres e-mail jest już używany.')]
+class Uzytkownik implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -14,10 +19,29 @@ class Uzytkownik
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Podaj imię.')]
+    #[Assert\Length(max: 255, maxMessage: 'Imię może mieć najwyżej 255 znaków.')]
     private ?string $imie = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\Length(max: 255, maxMessage: 'Nazwisko może mieć najwyżej 255 znaków.')]
     private ?string $nazwisko = null;
+
+    // Nullable only for accounts created before e-mail authentication was introduced.
+    #[ORM\Column(length: 254, unique: true, nullable: true)]
+    #[Assert\NotBlank(message: 'Podaj adres e-mail.')]
+    #[Assert\Email(message: 'Podaj poprawny adres e-mail.')]
+    #[Assert\Length(max: 254, maxMessage: 'Adres e-mail jest zbyt długi.')]
+    private ?string $email = null;
+
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $resetTokenHash = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $resetExpiresAt = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $resetRequestedAt = null;
 
     #[ORM\Column(length: 255)]
     private ?string $haslo_hash = null;
@@ -31,6 +55,54 @@ class Uzytkownik
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public static function normalizeEmail(string $email): string
+    {
+        $email = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\s]+/u', '', $email) ?? '';
+
+        return mb_strtolower($email, 'UTF-8');
+    }
+
+    public function setEmail(string $email): static
+    {
+        $this->email = self::normalizeEmail($email);
+
+        return $this;
+    }
+
+    public function getUserIdentifier(): string
+    {
+        return $this->email ?? 'legacy:'.$this->id;
+    }
+
+    public function getPassword(): ?string
+    {
+        return $this->haslo_hash;
+    }
+
+    public function getRoles(): array
+    {
+        return ['ROLE_USER'];
+    }
+
+    public function eraseCredentials(): void
+    {
+    }
+
+    public function __serialize(): array
+    {
+        $data = (array) $this;
+        // Symfony can detect a changed password without storing its hash in the session.
+        $data["\0".self::class."\0haslo_hash"] = hash('crc32c', $this->haslo_hash ?? '');
+        $data["\0".self::class."\0resetTokenHash"] = null;
+
+        return $data;
     }
 
     public function setId(int $id): static
