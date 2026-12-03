@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="calendar">
+<path id="Vector" d="M5.83333 4.16667H14.1667C15.5474 4.16667 16.6667 5.28595 16.6667 6.66667V15C16.6667 16.3807 15.5474 17.5 14.1667 17.5H5.83333C4.45262 17.5 3.33333 16.3807 3.33333 15V6.66667C3.33333 5.28595 4.45262 4.16667 5.83333 4.16667Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#64748B"/>
+<path id="Vector_2" d="M6.66667 2.5V5.83333M13.3333 2.5V5.83333M3.33333 9.16667H16.6667" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#64748B"/>
+</g>
+</svg>

@@ -1,0 +1,87 @@
+{% extends 'mock/layout.html.twig' %}
+{% set pulse = kind == 'tetno' %}
+{% block title %}{{ pulse ? 'Wykres tętna' : 'Wykres ciśnienia' }} — Wykresix{% endblock %}
+{% block body %}
+    <header class="screen-head">
+        {% include 'mock/_back.html.twig' %}
+        <h1>{{ pulse ? 'Wykres tętna' : 'Wykres ciśnienia' }}</h1>
+    </header>
+    <div class="screen-body chart-screen">
+        <div class="chart-card">
+            <svg viewBox="0 0 342 300" role="img" aria-label="{{ pulse ? 'Przykładowy wykres tętna' : 'Przykładowy wykres ciśnienia' }}">
+                <text class="axis" x="18" y="28">{{ pulse ? 'uderzenia/min' : 'mmHg' }}</text>
+                {% if pulse %}
+                    <text class="axis" x="16" y="58">100</text>
+                    <text class="axis" x="16" y="106">90</text>
+                    <text class="axis" x="16" y="154">80</text>
+                    <text class="axis" x="16" y="202">70</text>
+                    <text class="axis" x="16" y="250">60</text>
+                {% else %}
+                    <text class="axis" x="16" y="58">160</text>
+                    <text class="axis" x="16" y="96">140</text>
+                    <text class="axis" x="16" y="134">120</text>
+                    <text class="axis" x="16" y="172">100</text>
+                    <text class="axis" x="16" y="210">80</text>
+                    <text class="axis" x="16" y="248">60</text>
+                {% endif %}
+                {% if pulse %}
+                    {% for y in [50, 98, 146, 194, 242] %}
+                        <line class="grid" x1="50" y1="{{ y }}" x2="321" y2="{{ y }}"/>
+                    {% endfor %}
+                {% else %}
+                    {% for y in [50, 88, 126, 164, 202, 240] %}
+                        <line class="grid" x1="50" y1="{{ y }}" x2="321" y2="{{ y }}"/>
+                    {% endfor %}
+                {% endif %}
+                <text class="axis date" data-week="6.11" data-month="1.11" data-year="III" x="50" y="276">6.11</text>
+                <text class="axis date" data-week="8.11" data-month="8.11" data-year="VI" x="133" y="276">8.11</text>
+                <text class="axis date" data-week="10.11" data-month="15.11" data-year="IX" x="214" y="276">10.11</text>
+                <text class="axis date" data-week="12.11" data-month="22.11" data-year="XII" x="286" y="276">12.11</text>
+                {% if pulse %}
+                    <line class="goal" data-series="goal" x1="50" y1="146" x2="321" y2="146"/>
+                    <polyline class="series pulse" data-series="pulse" points="50,183 95,154 140,173 185,126 230,193 276,164 321,145"/>
+                {% else %}
+                    <line class="goal" data-series="goal" x1="50" y1="126" x2="321" y2="126"/>
+                    <line class="goal" data-series="goal" x1="50" y1="202" x2="321" y2="202"/>
+                    <polyline class="series systolic" data-series="systolic" points="50,126 95,101 140,115 185,90 230,122 276,130 321,126"/>
+                    <polyline class="series diastolic" data-series="diastolic" points="50,202 95,187 140,198 185,191 230,198 276,206 321,202"/>
+                {% endif %}
+            </svg>
+        </div>
+        <div class="legend">
+            <div class="series-toggles">
+                {% if pulse %}
+                    <button type="button" class="series-toggle" data-toggle="pulse" aria-pressed="true">
+                        <span class="tick pulse"></span>
+                        Tętno
+                    </button>
+                {% else %}
+                    <button type="button" class="series-toggle" data-toggle="systolic" aria-pressed="true">
+                        <span class="tick systolic"></span>
+                        Skurczowe
+                    </button>
+                    <button type="button" class="series-toggle" data-toggle="diastolic" aria-pressed="true">
+                        <span class="tick diastolic"></span>
+                        Rozkurczowe
+                    </button>
+                {% endif %}
+            </div>
+            <p class="goals"><span></span>Cele</p>
+        </div>
+        <div class="period">
+            <span id="period-label">Okres</span>
+            <button type="button" class="period-button" aria-labelledby="period-label" aria-expanded="false" aria-controls="period-list">
+                <span data-period-current>Tydzień</span>
+                <img src="{{ app.request.basePath }}/images/mock/down.svg" width="20" height="20" alt="">
+            </button>
+            <ul id="period-list" class="period-list" hidden>
+                <li><button type="button" data-period="week">Tydzień</button></li>
+                <li><button type="button" data-period="month">Miesiąc</button></li>
+                <li><button type="button" data-period="year">Rok</button></li>
+            </ul>
+        </div>
+        <div class="screen-actions chart-exit">
+            <a class="button-secondary" href="{{ path('app_home') }}">Wyjdź</a>
+        </div>
+    </div>
+{% endblock %}
