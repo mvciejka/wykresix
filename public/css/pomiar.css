@@ -1,0 +1,59 @@
+.account-shell:has(.measurements) {
+    max-width: 1100px;
+    width: 95%;
+}
+
+.measurements {
+    max-width: none;
+    width: 100%;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(150px, 1fr)
+    );
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.filters label {
+    display: grid;
+    gap: 4px;
+}
+
+.measurements input[type=checkbox] {
+    width: auto;
+}
+
+#wykres svg {
+    width: 100%;
+    height: auto;
+}
+
+#wykres label {
+    display: inline-block;
+    margin: 8px;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.measurements table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.measurements th,
+.measurements td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid #aaa;
+}
+
+.delete-form {
+    display: inline-block;
+    margin: 4px;
+}

@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Repository\PomiarCisnieniaRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: PomiarCisnieniaRepository::class)]
 class PomiarCisnienia
@@ -17,12 +18,19 @@ class PomiarCisnienia
     private ?int $uzytkownik_id = null;
 
     #[ORM\Column]
+    #[Assert\NotNull]
+    #[Assert\Range(min: 50, max: 300)]
+    #[Assert\GreaterThan(propertyPath: "cisnienieRozkurczowe")]
     private ?int $cisnienie_skurczowe = null;
 
     #[ORM\Column]
+    #[Assert\NotNull]
+    #[Assert\Range(min: 30, max: 200)]
     private ?int $cisnienie_rozkurczowe = null;
 
     #[ORM\Column]
+    #[Assert\NotNull]
+    #[Assert\LessThanOrEqual("now")]
     private ?\DateTime $data_pomiaru = null;
 
     public function getId(): ?int

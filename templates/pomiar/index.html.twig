@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+{% block panel_class %}measurements{% endblock %}
+{% block body %}
+    <link rel="stylesheet" href="{{ app.request.basePath }}/css/pomiar.css">
+    <h1>Pomiary i wykresy</h1>
+    <nav><a href="{{ path('app_account') }}">Moje konto</a> · <a href="{{ path('app_pomiar_new',{type:'cisnienie'}) }}">Dodaj ciśnienie</a> · <a href="{{ path('app_pomiar_new',{type:'tetno'}) }}">Dodaj tętno</a></nav>
+    {% for error in errors %}<p role="alert">{{ error }}</p>{% endfor %}
+    <form method="get" class="filters">
+        {% for key,label in {od:'Data od',do:'Data do'} %}<label>{{ label }}<input type="date" name="{{ key }}" value="{{ filters[key]|default('') }}"></label>{% endfor %}
+        {% for group in fields %}{% for key,label in group %}{% for bound in ['min','max'] %}
+            <label>{{ label }} {{ bound }}<input type="number" min="0" name="{{ key ~ '_' ~ bound }}" value="{{ filters[key ~ '_' ~ bound]|default('') }}"></label>
+        {% endfor %}{% endfor %}{% endfor %}
+        <button>Filtruj</button><a href="{{ path('app_pomiary') }}">Wyczyść</a>
+    </form>
+    <p>Filtry dat dotyczą obu typów pomiarów. Filtry wartości dotyczą odpowiedniego typu.</p>
+    <div id="wykres" data-rows="{{ rows|json_encode|e('html_attr') }}">
+        {% for key,label in {cisnienie_skurczowe:'Skurczowe',cisnienie_rozkurczowe:'Rozkurczowe',tetno:'Tętno',normy:'Linie odniesienia'} %}<label><input type="checkbox" data-series="{{ key }}" {{ key != 'tetno' ? 'checked' : '' }}> {{ label }}</label>{% endfor %}
+        <svg role="img" aria-label="Wykres ciśnienia" id="chart-pressure" viewBox="0 0 640 250"></svg>
+        <svg role="img" aria-label="Wykres tętna" id="chart-pulse" viewBox="0 0 640 250"></svg>
+        <p>Linie odniesienia są orientacyjne, nie stanowią diagnozy.</p>
+    </div>
+    {% for type,items in rows %}
+        <h2>{{ type == 'cisnienie' ? 'Historia ciśnienia' : 'Historia tętna' }}</h2>
+        <div class="table-scroll"><table><thead><tr><th>Data</th>{% for label in fields[type] %}<th>{{ label }}</th>{% endfor %}<th>Akcje</th></tr></thead><tbody>
+                {% for item in items %}<tr><td>{{ item.data }}</td>{% for key in fields[type]|keys %}<td>{{ item[key] }}</td>{% endfor %}<td><a href="{{ path('app_pomiar_edit',{type:type,id:item.id}) }}">Edytuj</a><form method="post" action="{{ path('app_pomiar_delete',{type:type,id:item.id}) }}" class="delete-form"><input type="hidden" name="_token" value="{{ csrf_token('delete_' ~ type ~ '_' ~ item.id) }}"><button>Usuń</button></form></td></tr>
+                {% else %}<tr><td colspan="{{ fields[type]|length + 2 }}">Brak pomiarów.</td></tr>{% endfor %}
+                </tbody></table></div>
+    {% endfor %}
+    <script src="{{ app.request.basePath }}/js/wykres.js" defer></script>
+{% endblock %}

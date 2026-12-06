@@ -1,13 +1,37 @@
 {% extends 'base.html.twig' %}
+
 {% block title %}Moje konto — Wykresix{% endblock %}
+
 {% block body %}
+
     <h1>Moje konto</h1>
+
     <dl class="account-details">
-        <dt>Imię</dt><dd>{{ user.imie }}</dd>
-        <dt>Adres e-mail</dt><dd>{{ user.email }}</dd>
+        <dt>Imię</dt>
+        <dd>{{ user.imie }}</dd>
+
+        <dt>Adres e-mail</dt>
+        <dd>{{ user.email }}</dd>
     </dl>
-    <form method="post" action="{{ path('app_logout') }}" data-submit-label="Wylogowywanie…">
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-        <button type="submit">Wyloguj</button>
+
+    <p>
+        <a href="{{ path('app_pomiary') }}">
+            Pomiary, historia i wykresy
+        </a>
+    </p>
+
+    <form method="post"
+          action="{{ path('app_logout') }}"
+          data-submit-label="Wylogowywanie…">
+
+        <input type="hidden"
+               name="_csrf_token"
+               value="{{ csrf_token('logout') }}">
+
+        <button type="submit">
+            Wyloguj
+        </button>
+
     </form>
+
 {% endblock %}

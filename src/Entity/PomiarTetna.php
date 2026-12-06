@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Repository\PomiarTetnaRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: PomiarTetnaRepository::class)]
 class PomiarTetna
@@ -17,9 +18,13 @@ class PomiarTetna
     private ?int $uzytkownik_id = null;
 
     #[ORM\Column]
+    #[Assert\NotNull]
+    #[Assert\Range(min: 20, max: 250)]
     private ?int $tetno = null;
 
     #[ORM\Column]
+    #[Assert\NotNull]
+    #[Assert\LessThanOrEqual("now")]
     private ?\DateTime $data_pomiaru = null;
 
     public function getId(): ?int
