@@ -36,7 +36,6 @@ final class MockController extends AbstractController
     ): Response {
         $parametry = ['kind' => $kind];
         $repozytorium = $kind === 'tetno' ? $pomiaryTetna : $pomiaryCisnienia;
-        // TODO: aktualizacja wykresu po zmianie wyświetlanych serii lub zastosowaniu filtrów.
         $widok = WidokWykresu::rozpoznaj($request->query->get('widok'), $kind === 'cisnienie');
         $kotwica = ZakresDat::odczytajDzien($request->query->get('dzien'))
             ?? ZakresDat::odczytajDzien($request->query->get('do'))
@@ -75,6 +74,8 @@ final class MockController extends AbstractController
             }
             $referencje[$id] = $wartosc;
         }
+        $ukryte = is_string($query['ukryte'] ?? null) ? explode(',', $query['ukryte']) : [];
+        $parametry['ukryte'] = array_values(array_intersect($serie, $ukryte));
         $parametry['referencje'] = $referencje;
         $parametry['bladReferencji'] = $bladReferencji;
         $parametry['serie'] = $kind === 'tetno'

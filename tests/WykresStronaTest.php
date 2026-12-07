@@ -8,7 +8,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-final class WykresTetnaStronaTest extends WebTestCase
+final class WykresStronaTest extends WebTestCase
 {
     private KernelBrowser $client;
 
@@ -212,6 +212,80 @@ final class WykresTetnaStronaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', 'Podaj prawidłowy zakres dat.');
         self::assertSelectorNotExists('[data-tetno]');
+    }
+
+    public function testFiltrCisnieniaZachowujeSerieIReferencjeOrazPokazujeTylkoWlasnePomiary(): void
+    {
+        $user = $this->createUser('wykres-cisnienia@example.com');
+        $other = $this->createUser('cudze-cisnienie@example.com');
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        foreach ([
+            [$user, '2026-11-12 10:00:00', 125, 79],
+            [$user, '2026-11-13 10:00:00', 131, 84],
+            [$other, '2026-11-13 11:00:00', 159, 99],
+        ] as [$owner, $date, $systolic, $diastolic]) {
+            $connection->insert('pomiar_cisnienia', [
+                'uzytkownik_id' => $owner->getId(),
+                'cisnienie_skurczowe' => $systolic,
+                'cisnienie_rozkurczowe' => $diastolic,
+                'data_pomiaru' => $date,
+            ]);
+        }
+
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/pomiary/cisnienie/wykres?ref_systolic=160&ref_diastolic=75&ukryte=diastolic');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-toggle="systolic"][aria-pressed="true"]');
+        self::assertSelectorExists('[data-toggle="diastolic"][aria-pressed="false"]');
+        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="75"]');
+        self::assertSelectorTextContains('.chart-legend', 'Wartość referencyjna 160 mmHg');
+        self::assertCount(2, $crawler->filter('[data-series="systolic"] circle'));
+
+        $this->client->submit($crawler->selectButton('Pokaż zakres')->form([
+            'od' => '2026-11-13',
+            'do' => '2026-11-13',
+        ]));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-series="systolic"] circle[data-czas="2026-11-13T10:00:00"]');
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
+        self::assertSelectorExists('[data-series="systolic"] [data-reference="160"]');
+        self::assertSelectorExists('[data-toggle="diastolic"][aria-pressed="false"]');
+        self::assertInputValueSame('ref_diastolic', '75');
+
+        $this->client->clickLink('Wstecz');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-series="systolic"] circle[data-czas="2026-11-12T10:00:00"]');
+        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="75"]');
+
+        $this->client->clickLink('Rok');
+
+        self::assertResponseIsSuccessful();
+        self::assertInputValueSame('od', '2026-01-01');
+        self::assertInputValueSame('do', '2026-12-31');
+        self::assertCount(2, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
+    }
+
+    public function testReferencjaTetnaPozaZakresemPomiarowMiesciSieNaOsi(): void
+    {
+        $user = $this->createUser('wykres-referencja@example.com');
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->insert('pomiar_tetna', [
+            'uzytkownik_id' => $user->getId(),
+            'tetno' => 72,
+            'data_pomiaru' => '2026-11-12 10:00:00',
+        ]);
+
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/pomiary/tetno/wykres?ref_pulse=130&ukryte=pulse');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#chart-plot[hidden]');
+        self::assertSelectorExists('[data-no-visible-series]:not([hidden])');
+        $y = (float) $crawler->filter('line[data-reference="130"]')->attr('y1');
+        self::assertGreaterThanOrEqual(62, $y);
+        self::assertLessThan((float) $crawler->filter('[data-tetno="72"]')->attr('cy'), $y);
     }
 
     private function createUser(string $email): Uzytkownik

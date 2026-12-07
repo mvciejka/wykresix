@@ -21,17 +21,39 @@ document.querySelectorAll('[data-mock-edit]').forEach((form) => {
 const chart = document.querySelector('#chart-plot');
 const seriesToggles = Array.from(document.querySelectorAll('[data-toggle]'));
 const noVisibleSeries = document.querySelector('[data-no-visible-series]');
+const chartLinks = document.querySelectorAll('[data-chart-view]');
+const hiddenSeriesFields = document.querySelectorAll('[data-hidden-series]');
+
+function updateSeriesParam(url, hiddenSeries) {
+    if (hiddenSeries) {
+        url.searchParams.set('ukryte', hiddenSeries);
+    } else {
+        url.searchParams.delete('ukryte');
+    }
+    return url;
+}
 
 seriesToggles.forEach((button) => {
+    const series = chart.querySelector('[data-series="' + button.dataset.toggle + '"]');
     button.addEventListener('click', () => {
         const on = button.getAttribute('aria-pressed') !== 'true';
         button.setAttribute('aria-pressed', String(on));
-        chart.querySelectorAll('[data-series]').forEach((series) => {
-            if (series.dataset.series === button.dataset.toggle) {
-                series.classList.toggle('is-hidden', !on);
-            }
+        series.classList.toggle('is-hidden', !on);
+
+        const hidden = seriesToggles.filter((toggle) => toggle.getAttribute('aria-pressed') === 'false');
+        chart.hidden = hidden.length === seriesToggles.length;
+        noVisibleSeries.hidden = !chart.hidden;
+
+        const hiddenSeries = hidden.map((toggle) => toggle.dataset.toggle).join(',');
+        const currentUrl = updateSeriesParam(new URL(window.location.href), hiddenSeries);
+        window.history.replaceState(window.history.state, '', currentUrl);
+        chartLinks.forEach((link) => {
+            link.href = updateSeriesParam(new URL(link.href), hiddenSeries);
         });
-        noVisibleSeries.hidden = seriesToggles.some((toggle) => toggle.getAttribute('aria-pressed') === 'true');
+        hiddenSeriesFields.forEach((input) => {
+            input.value = hiddenSeries;
+            input.disabled = hiddenSeries === '';
+        });
     });
 });
 
