@@ -8,6 +8,47 @@
     </header>
     <div class="screen-body chart-screen">
         {% if pulse %}
+            <nav class="view-switch" aria-label="Widok wykresu">
+                {% for pozycja in [
+                    {id: 'dzien', etykieta: 'Dzień'},
+                    {id: 'tydzien', etykieta: 'Tydzień'},
+                    {id: 'miesiac', etykieta: 'Miesiąc'}
+                ] %}
+                    <a class="view-button{{ widok == pozycja.id ? ' is-active' : '' }}"
+                       href="{{ path('app_mock_chart', {kind: 'tetno', widok: pozycja.id, dzien: dzien}) }}"
+                       {% if widok == pozycja.id %}aria-current="true"{% endif %}>{{ pozycja.etykieta }}</a>
+                {% endfor %}
+            </nav>
+            {% if zakres.blad %}
+                <p class="chart-empty" role="alert">{{ zakres.blad }}</p>
+            {% elseif wykres.pusty %}
+                <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
+            {% else %}
+                <div class="chart-card">
+                    <p class="chart-unit">uderzenia/min</p>
+                    <svg viewBox="0 0 342 300" aria-labelledby="pulse-chart-title">
+                        <title id="pulse-chart-title">Zapisane pomiary tętna: {{ wykres.opis }}</title>
+                        {% for kreska in wykres.podzialka %}
+                            <text class="axis" x="8" y="{{ kreska.yTekst }}">{{ kreska.etykieta }}</text>
+                            <line class="grid" x1="64" y1="{{ kreska.y }}" x2="326" y2="{{ kreska.y }}"/>
+                        {% endfor %}
+                        {% for punkt in wykres.punkty %}
+                            {% if punkt.pokazDate %}
+                                <text class="axis date" x="{{ punkt.x }}" y="268" text-anchor="{{ punkt.kotwica }}">{{ punkt.data }}</text>
+                            {% endif %}
+                        {% endfor %}
+                        {% if wykres.linia %}
+                            <polyline class="series pulse" points="{{ wykres.linia }}"/>
+                        {% endif %}
+                        {% for punkt in wykres.punkty %}
+                            <circle class="point" data-tetno="{{ punkt.wartosc }}" data-czas="{{ punkt.czas }}" cx="{{ punkt.x }}" cy="{{ punkt.y }}" r="{{ punkt.promien }}"/>
+                            {% if punkt.pokazWartosc %}
+                                <text class="point-value" x="{{ punkt.x }}" y="{{ punkt.yWartosci }}" text-anchor="{{ punkt.kotwica }}">{{ punkt.wartosc }}</text>
+                            {% endif %}
+                        {% endfor %}
+                    </svg>
+                </div>
+            {% endif %}
             {% set nazwyPrzesuniecia = {
                 dzien: {wstecz: 'Poprzedni dzień', naprzod: 'Następny dzień'},
                 tydzien: {wstecz: 'Poprzedni tydzień', naprzod: 'Następny tydzień'},
@@ -34,43 +75,6 @@
                     </span>
                 {% endif %}
             </div>
-            <nav class="view-switch" aria-label="Widok wykresu">
-                {% for pozycja in [
-                    {id: 'dzien', etykieta: 'Dzień'},
-                    {id: 'tydzien', etykieta: 'Tydzień'},
-                    {id: 'miesiac', etykieta: 'Miesiąc'}
-                ] %}
-                    <a class="view-button{{ widok == pozycja.id ? ' is-active' : '' }}"
-                       href="{{ path('app_mock_chart', {kind: 'tetno', widok: pozycja.id, dzien: dzien}) }}"
-                       {% if widok == pozycja.id %}aria-current="true"{% endif %}>{{ pozycja.etykieta }}</a>
-                {% endfor %}
-            </nav>
-            {% if zakres.blad %}
-                <p class="chart-empty" role="alert">{{ zakres.blad }}</p>
-            {% elseif wykres.pusty %}
-                <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
-            {% else %}
-                <div class="chart-card">
-                    <p class="chart-unit">uderzenia/min</p>
-                    <svg viewBox="0 0 342 300" aria-labelledby="pulse-chart-title">
-                        <title id="pulse-chart-title">Zapisane pomiary tętna: {{ wykres.opis }}</title>
-                        {% for kreska in wykres.podzialka %}
-                            <text class="axis" x="8" y="{{ kreska.yTekst }}">{{ kreska.etykieta }}</text>
-                            <line class="grid" x1="64" y1="{{ kreska.y }}" x2="326" y2="{{ kreska.y }}"/>
-                        {% endfor %}
-                        {% for punkt in wykres.punkty %}
-                            <text class="axis date" x="{{ punkt.x }}" y="268" text-anchor="{{ punkt.kotwica }}">{{ punkt.data }}</text>
-                        {% endfor %}
-                        {% if wykres.linia %}
-                            <polyline class="series pulse" points="{{ wykres.linia }}"/>
-                        {% endif %}
-                        {% for punkt in wykres.punkty %}
-                            <circle class="point" data-tetno="{{ punkt.wartosc }}" data-czas="{{ punkt.czas }}" cx="{{ punkt.x }}" cy="{{ punkt.y }}" r="4.5"/>
-                            <text class="point-value" x="{{ punkt.x }}" y="{{ punkt.yWartosci }}" text-anchor="{{ punkt.kotwica }}">{{ punkt.wartosc }}</text>
-                        {% endfor %}
-                    </svg>
-                </div>
-            {% endif %}
             <form class="chart-range" method="get" action="{{ path('app_mock_chart', {kind: 'tetno'}) }}">
                 <label>Data od
                     <input type="date" name="od" value="{{ zakres.odPole }}" autocomplete="off">

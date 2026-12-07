@@ -12,7 +12,7 @@ final class WykresTetna
     private const DOL = 236.0;
 
     /**
-     * @param list<array{x: string, y: string, yWartosci: string, kotwica: string, wartosc: int, data: string, czas: string}> $punkty
+     * @param list<array{x: string, y: string, yWartosci: string, kotwica: string, wartosc: int, data: string, czas: string, pokazWartosc: bool, pokazDate: bool, promien: string}> $punkty
      * @param list<array{y: string, yTekst: string, etykieta: string}> $podzialka
      */
     private function __construct(
@@ -21,13 +21,14 @@ final class WykresTetna
         public readonly array $podzialka,
         public readonly string $linia,
         public readonly string $opis,
+        public readonly string $krzywa = '',
     ) {
     }
 
     /**
      * @param PomiarTetna[] $pomiary
      */
-    public static function zPomiarow(array $pomiary): self
+    public static function zPomiarow(array $pomiary, ?string $widok = null): self
     {
         $pomiary = array_values(array_filter(
             $pomiary,
@@ -43,32 +44,59 @@ final class WykresTetna
         }
 
         $wartosci = array_map(static fn (PomiarTetna $pomiar): int => (int) $pomiar->getTetno(), $pomiary);
-        [$skalaOd, $skalaDo, $krok] = self::skala($wartosci);
         $czasy = array_map(static fn (PomiarTetna $pomiar): int => $pomiar->getDataPomiaru()->getTimestamp(), $pomiary);
         $najwczesniej = min($czasy);
         $najpozniej = max($czasy);
+        $liczba = count($pomiary);
+        $tryb = self::tryb($widok, $najwczesniej, $najpozniej, $liczba);
+        [$skalaOd, $skalaDo, $krok] = self::skala($wartosci, $tryb === 'dzien' ? 6 : 4);
+        $tenSamDzien = $pomiary[0]->getDataPomiaru()->format('Y-m-d') === $pomiary[array_key_last($pomiary)]->getDataPomiaru()->format('Y-m-d');
         $formatDaty = $pomiary[0]->getDataPomiaru()->format('Y') === $pomiary[array_key_last($pomiary)]->getDataPomiaru()->format('Y')
             ? 'j.n'
             : 'j.n.Y';
+        $promien = match ($tryb) {
+            'miesiac' => '2.4',
+            'tydzien' => '3.2',
+            default => '4.5',
+        };
 
-        $punkty = [];
+        $szkice = [];
         $wspolrzedne = [];
         $opisy = [];
-        $liczba = count($pomiary);
         foreach ($pomiary as $indeks => $pomiar) {
             $x = self::x($indeks, $liczba, $pomiar->getDataPomiaru()->getTimestamp(), $najwczesniej, $najpozniej);
             $y = self::y((int) $pomiar->getTetno(), $skalaOd, $skalaDo);
-            $punkty[] = [
-                'x' => self::liczba($x),
-                'y' => self::liczba($y),
-                'yWartosci' => self::liczba($y - 18 >= 36 ? $y - 18 : $y + 22),
+            $yWartosci = $y - 18 >= 36 ? $y - 18 : $y + 22;
+            $szkice[] = [
+                'x' => $x,
+                'y' => $y,
+                'yWartosci' => $yWartosci,
                 'kotwica' => $x < 88 ? 'start' : ($x > 300 ? 'end' : 'middle'),
                 'wartosc' => (int) $pomiar->getTetno(),
-                'data' => $pomiar->getDataPomiaru()->format($formatDaty),
+                'data' => $tenSamDzien ? $pomiar->getDataPomiaru()->format('H:i') : $pomiar->getDataPomiaru()->format($formatDaty),
+                'dzien' => $pomiar->getDataPomiaru()->format('Y-m-d'),
                 'czas' => $pomiar->getDataPomiaru()->format('Y-m-d\TH:i:s'),
+                'pokazWartosc' => false,
+                'pokazDate' => false,
             ];
             $wspolrzedne[] = self::liczba($x).','.self::liczba($y);
             $opisy[] = $pomiar->getDataPomiaru()->format('j.n.Y H:i').': '.$pomiar->getTetno();
+        }
+        $szkice = self::oznaczOpisy($szkice, $tryb);
+        $punkty = [];
+        foreach ($szkice as $szkic) {
+            $punkty[] = [
+                'x' => self::liczba($szkic['x']),
+                'y' => self::liczba($szkic['y']),
+                'yWartosci' => self::liczba($szkic['yWartosci']),
+                'kotwica' => $szkic['kotwica'],
+                'wartosc' => $szkic['wartosc'],
+                'data' => $szkic['data'],
+                'czas' => $szkic['czas'],
+                'pokazWartosc' => $szkic['pokazWartosc'],
+                'pokazDate' => $szkic['pokazDate'],
+                'promien' => $promien,
+            ];
         }
 
         $podzialka = [];
@@ -90,12 +118,86 @@ final class WykresTetna
         );
     }
 
+    private static function tryb(?string $widok, int $od, int $do, int $liczba): string
+    {
+        if (in_array($widok, ['dzien', 'tydzien', 'miesiac'], true)) {
+            return $widok;
+        }
+
+        $dni = ($do - $od) / 86400;
+        if ($liczba <= 8 && $dni <= 2) {
+            return 'dzien';
+        }
+        if ($dni <= 10) {
+            return 'tydzien';
+        }
+
+        return 'miesiac';
+    }
+
+    /**
+     * @param list<array{x: float, y: float, yWartosci: float, dzien: string, pokazWartosc: bool, pokazDate: bool}> $punkty
+     *
+     * @return list<array{x: float, y: float, yWartosci: float, dzien: string, pokazWartosc: bool, pokazDate: bool}>
+     */
+    private static function oznaczOpisy(array $punkty, string $tryb): array
+    {
+        if ($tryb === 'dzien') {
+            $ostatniXWartosci = -1000.0;
+            $ostatniYWartosci = -1000.0;
+            $ostatniXDaty = -1000.0;
+            foreach ($punkty as $indeks => $punkt) {
+                $bliskoWartosc = ($punkt['x'] - $ostatniXWartosci) < 28 && abs($punkt['yWartosci'] - $ostatniYWartosci) < 16;
+                if (!$bliskoWartosc) {
+                    $punkty[$indeks]['pokazWartosc'] = true;
+                    $ostatniXWartosci = $punkt['x'];
+                    $ostatniYWartosci = $punkt['yWartosci'];
+                }
+                if ($punkt['x'] - $ostatniXDaty >= 32) {
+                    $punkty[$indeks]['pokazDate'] = true;
+                    $ostatniXDaty = $punkt['x'];
+                }
+            }
+
+            return $punkty;
+        }
+
+        if ($tryb === 'tydzien') {
+            $widziane = [];
+            $ostatniX = -1000.0;
+            foreach ($punkty as $indeks => $punkt) {
+                if (isset($widziane[$punkt['dzien']])) {
+                    continue;
+                }
+                if ($punkt['x'] - $ostatniX < 52) {
+                    continue;
+                }
+                $widziane[$punkt['dzien']] = true;
+                $punkty[$indeks]['pokazDate'] = true;
+                $ostatniX = $punkt['x'];
+            }
+
+            return $punkty;
+        }
+
+        $nastepnyX = self::LEWO;
+        foreach ($punkty as $indeks => $punkt) {
+            if ($punkt['x'] + 1 < $nastepnyX) {
+                continue;
+            }
+            $punkty[$indeks]['pokazDate'] = true;
+            $nastepnyX = $punkt['x'] + 56;
+        }
+
+        return $punkty;
+    }
+
     /**
      * @param list<int> $wartosci
      *
      * @return array{int, int, int}
      */
-    private static function skala(array $wartosci): array
+    private static function skala(array $wartosci, int $maksLini): array
     {
         $dol = min($wartosci);
         $gora = max($wartosci);
@@ -103,7 +205,7 @@ final class WykresTetna
             $dol -= 10;
             $gora += 10;
         }
-        $krok = self::krok($gora - $dol);
+        $krok = self::krok($gora - $dol, $maksLini);
         $skalaOd = (int) (floor($dol / $krok) * $krok);
         $skalaDo = (int) (ceil($gora / $krok) * $krok);
         if ($skalaOd < 0) {
@@ -116,15 +218,15 @@ final class WykresTetna
         return [$skalaOd, $skalaDo, $krok];
     }
 
-    private static function krok(int $rozpietosc): int
+    private static function krok(int $rozpietosc, int $maksLini): int
     {
-        foreach ([5, 10, 20, 25, 50] as $krok) {
-            if ($rozpietosc / $krok <= 6) {
+        foreach ([5, 10, 20, 25, 50, 100] as $krok) {
+            if ($rozpietosc / $krok <= $maksLini) {
                 return $krok;
             }
         }
 
-        return 50;
+        return 100;
     }
 
     private static function x(int $indeks, int $liczba, int $czas, int $najwczesniej, int $najpozniej): float

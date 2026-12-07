@@ -183,7 +183,7 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     color: #19283f;
     font-size: 16px;
 }
-.shift-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.shift-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
 .shift-button {
     display: flex;
     align-items: center;

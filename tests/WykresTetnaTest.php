@@ -42,6 +42,52 @@ final class WykresTetnaTest extends TestCase
         self::assertLessThan((float) $wykres->punkty[1]['x'], (float) $wykres->punkty[0]['x']);
     }
 
+    public function testTydzienOpisujeNajwyzejJedenPomiarDziennie(): void
+    {
+        $pomiary = [];
+        $id = 1;
+        foreach (['09', '10', '11', '12', '13', '14', '15'] as $dzien) {
+            foreach (['07:00:00', '13:00:00', '20:00:00'] as $godzina) {
+                $pomiary[] = $this->pomiar($id, 60 + ($id % 7), "2026-11-$dzien $godzina");
+                ++$id;
+            }
+        }
+
+        $wykres = WykresTetna::zPomiarow($pomiary, 'tydzien');
+        $daty = array_filter($wykres->punkty, static fn (array $punkt): bool => $punkt['pokazDate']);
+        $wartosci = array_filter($wykres->punkty, static fn (array $punkt): bool => $punkt['pokazWartosc']);
+
+        self::assertCount(21, $wykres->punkty);
+        self::assertGreaterThanOrEqual(3, count($daty));
+        self::assertLessThanOrEqual(5, count($daty));
+        self::assertCount(0, $wartosci);
+        self::assertLessThanOrEqual(5, count($wykres->podzialka));
+    }
+
+    public function testMiesiacZostawiaRzadkieDatyBezKazdejWartosci(): void
+    {
+        $pomiary = [];
+        for ($dzien = 1; $dzien <= 30; ++$dzien) {
+            $pomiary[] = $this->pomiar($dzien, 60 + ($dzien % 20), sprintf('2026-11-%02d 08:00:00', $dzien));
+            $pomiary[] = $this->pomiar(100 + $dzien, 70 + ($dzien % 15), sprintf('2026-11-%02d 20:00:00', $dzien));
+        }
+
+        $wykres = WykresTetna::zPomiarow($pomiary, 'miesiac');
+        $daty = array_values(array_filter($wykres->punkty, static fn (array $punkt): bool => $punkt['pokazDate']));
+
+        self::assertGreaterThanOrEqual(4, count($daty));
+        self::assertLessThanOrEqual(6, count($daty));
+        foreach ($wykres->punkty as $punkt) {
+            self::assertFalse($punkt['pokazWartosc']);
+        }
+        self::assertLessThanOrEqual(5, count($wykres->podzialka));
+        $poprzedniX = -1.0;
+        foreach ($daty as $data) {
+            self::assertGreaterThan($poprzedniX + 40, (float) $data['x']);
+            $poprzedniX = (float) $data['x'];
+        }
+    }
+
     public function testPustyZbiorNieTworzyPunktow(): void
     {
         $wykres = WykresTetna::zPomiarow([]);
