@@ -15,6 +15,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class MockController extends AbstractController
 {
+    private const WARTOSCI_REFERENCYJNE = [
+        'tetno' => ['pulse' => 75],
+        'cisnienie' => ['systolic' => 120, 'diastolic' => 80],
+    ];
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function home(): Response
     {
@@ -57,27 +61,12 @@ final class MockController extends AbstractController
         $parametry['naprzodOd'] = $naprzodZakres?->odPole;
         $parametry['naprzodDo'] = $naprzodZakres?->doPole;
         $pomiary = $zakres->poprawny() ? $repozytorium->findWZakresie($zakres->od, $zakres->do) : [];
-        $serie = $kind === 'tetno' ? ['pulse'] : ['systolic', 'diastolic'];
-        $referencje = [];
-        $bladReferencji = false;
+        $referencje = self::WARTOSCI_REFERENCYJNE[$kind];
+        $serie = array_keys($referencje);
         $query = $request->query->all();
-        foreach ($serie as $id) {
-            $tekst = $query['ref_'.$id] ?? '';
-            if ($tekst === '') {
-                continue;
-            }
-
-            $wartosc = filter_var($tekst, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 999]]);
-            if ($wartosc === false) {
-                $bladReferencji = true;
-                continue;
-            }
-            $referencje[$id] = $wartosc;
-        }
         $ukryte = is_string($query['ukryte'] ?? null) ? explode(',', $query['ukryte']) : [];
         $parametry['ukryte'] = array_values(array_intersect($serie, $ukryte));
         $parametry['referencje'] = $referencje;
-        $parametry['bladReferencji'] = $bladReferencji;
         $parametry['serie'] = $kind === 'tetno'
             ? ['pulse' => WykresTetna::zPomiarow($pomiary, $widok, array_values($referencje))]
             : WykresCisnienia::zPomiarow($pomiary, $widok, array_values($referencje));

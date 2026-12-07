@@ -9,9 +9,6 @@
     <div class="screen-body chart-screen">
         {% set etykiety = {pulse: 'Tętno', systolic: 'Skurczowe', diastolic: 'Rozkurczowe'} %}
         {% set ustawienia = ukryte ? {ukryte: ukryte|join(',')} : {} %}
-        {% for id, wartosc in referencje %}
-            {% set ustawienia = ustawienia|merge({('ref_' ~ id): wartosc}) %}
-        {% endfor %}
         {% set wszystkieUkryte = ukryte|length == serie|length %}
         <nav class="view-switch{{ pulse ? '' : ' with-year' }}" aria-label="Widok wykresu">
             {% set widoki = [
@@ -49,12 +46,10 @@
                     {% endfor %}
                     {% for id, seria in serie %}
                         <g data-series="{{ id }}"{% if id in ukryte %} class="is-hidden"{% endif %} aria-label="{{ etykiety[id] }}">
-                            {% if referencje[id] is defined %}
-                                {% set y = seria.pozycjaY(referencje[id]) %}
-                                <line class="reference-line {{ id }}" x1="64" x2="326" y1="{{ y }}" y2="{{ y }}" data-reference="{{ referencje[id] }}">
-                                    <title>Wartość referencyjna — {{ etykiety[id] }}: {{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</title>
-                                </line>
-                            {% endif %}
+                            {% set y = seria.pozycjaY(referencje[id]) %}
+                            <line class="reference-line {{ id }}" x1="64" x2="326" y1="{{ y }}" y2="{{ y }}" data-reference="{{ referencje[id] }}">
+                                <title>Wartość referencyjna — {{ etykiety[id] }}: {{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</title>
+                            </line>
                             {% if seria.linia %}
                                 <polyline class="series {{ id }}" points="{{ seria.linia }}"/>
                             {% endif %}
@@ -78,12 +73,10 @@
                             <span class="tick" aria-hidden="true"></span>
                             <span class="legend-label">
                                 <span><span class="legend-line {{ id }}" aria-hidden="true"></span>{{ etykiety[id] }}</span>
-                                {% if referencje[id] is defined %}
-                                    <span class="legend-reference">
-                                        <span class="legend-line reference {{ id }}" aria-hidden="true"></span>
-                                        Wartość referencyjna {{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}
-                                    </span>
-                                {% endif %}
+                                <span class="legend-reference">
+                                    <span class="legend-line reference {{ id }}" aria-hidden="true"></span>
+                                    Wartość referencyjna {{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}
+                                </span>
                             </span>
                         </button>
                     {% endfor %}
@@ -129,9 +122,6 @@
         </div>
         <form class="chart-range" method="get" action="{{ path('app_mock_chart', {kind: kind}) }}">
             <input type="hidden" name="ukryte" data-hidden-series value="{{ ukryte|join(',') }}"{% if not ukryte %} disabled{% endif %}>
-            {% for id, wartosc in referencje %}
-                <input type="hidden" name="ref_{{ id }}" value="{{ wartosc }}">
-            {% endfor %}
             <label>Data od
                 <input type="date" name="od" value="{{ zakres.odPole }}" autocomplete="off">
             </label>
@@ -139,28 +129,6 @@
                 <input type="date" name="do" value="{{ zakres.doPole }}" autocomplete="off">
             </label>
             <button type="submit">Pokaż zakres</button>
-        </form>
-        <form class="chart-range" method="get" action="{{ path('app_mock_chart', {kind: kind}) }}">
-            <fieldset class="chart-reference">
-                <legend>Wartości referencyjne</legend>
-                <input type="hidden" name="ukryte" data-hidden-series value="{{ ukryte|join(',') }}"{% if not ukryte %} disabled{% endif %}>
-                {% if widok %}
-                    <input type="hidden" name="widok" value="{{ widok }}">
-                    <input type="hidden" name="dzien" value="{{ dzien }}">
-                {% else %}
-                    <input type="hidden" name="od" value="{{ zakres.odPole }}">
-                    <input type="hidden" name="do" value="{{ zakres.doPole }}">
-                {% endif %}
-                {% for id in serie|keys %}
-                    <label>{{ etykiety[id] }} ({{ pulse ? 'uderzenia/min' : 'mmHg' }})
-                        <input type="number" name="ref_{{ id }}" min="1" max="999" step="1" value="{{ referencje[id]|default('') }}">
-                    </label>
-                {% endfor %}
-                {% if bladReferencji %}
-                    <p class="chart-empty" role="alert">Podaj całkowite wartości referencyjne od 1 do 999.</p>
-                {% endif %}
-                <button type="submit">Zastosuj wartości referencyjne</button>
-            </fieldset>
         </form>
         <div class="screen-actions chart-exit">
             <a class="button-secondary" href="{{ path('app_home') }}">Wyjdź</a>

@@ -22,7 +22,7 @@ const chart = document.querySelector('#chart-plot');
 const seriesToggles = Array.from(document.querySelectorAll('[data-toggle]'));
 const noVisibleSeries = document.querySelector('[data-no-visible-series]');
 const chartLinks = document.querySelectorAll('[data-chart-view]');
-const hiddenSeriesFields = document.querySelectorAll('[data-hidden-series]');
+const hiddenSeriesField = document.querySelector('[data-hidden-series]');
 
 function updateSeriesParam(url, hiddenSeries) {
     if (hiddenSeries) {
@@ -50,10 +50,8 @@ seriesToggles.forEach((button) => {
         chartLinks.forEach((link) => {
             link.href = updateSeriesParam(new URL(link.href), hiddenSeries);
         });
-        hiddenSeriesFields.forEach((input) => {
-            input.value = hiddenSeries;
-            input.disabled = hiddenSeries === '';
-        });
+        hiddenSeriesField.value = hiddenSeries;
+        hiddenSeriesField.disabled = hiddenSeries === '';
     });
 });
 

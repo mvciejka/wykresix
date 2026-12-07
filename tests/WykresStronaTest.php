@@ -238,8 +238,9 @@ final class WykresStronaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-toggle="systolic"][aria-pressed="true"]');
         self::assertSelectorExists('[data-toggle="diastolic"][aria-pressed="false"]');
-        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="75"]');
-        self::assertSelectorTextContains('.chart-legend', 'Wartość referencyjna 160 mmHg');
+        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="80"]');
+        self::assertSelectorNotExists('[data-reference="160"], [name^="ref_"]');
+        self::assertSelectorTextContains('.chart-legend', 'Wartość referencyjna 120 mmHg');
         self::assertCount(2, $crawler->filter('[data-series="systolic"] circle'));
 
         $this->client->submit($crawler->selectButton('Pokaż zakres')->form([
@@ -250,15 +251,15 @@ final class WykresStronaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-series="systolic"] circle[data-czas="2026-11-13T10:00:00"]');
         self::assertCount(1, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
-        self::assertSelectorExists('[data-series="systolic"] [data-reference="160"]');
+        self::assertSelectorExists('[data-series="systolic"] [data-reference="120"]');
         self::assertSelectorExists('[data-toggle="diastolic"][aria-pressed="false"]');
-        self::assertInputValueSame('ref_diastolic', '75');
+        self::assertSelectorExists('[data-series="diastolic"] [data-reference="80"]');
 
         $this->client->clickLink('Wstecz');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-series="systolic"] circle[data-czas="2026-11-12T10:00:00"]');
-        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="75"]');
+        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="80"]');
 
         $this->client->clickLink('Rok');
 
@@ -283,7 +284,7 @@ final class WykresStronaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#chart-plot[hidden]');
         self::assertSelectorExists('[data-no-visible-series]:not([hidden])');
-        $y = (float) $crawler->filter('line[data-reference="130"]')->attr('y1');
+        $y = (float) $crawler->filter('line[data-reference="75"]')->attr('y1');
         self::assertGreaterThanOrEqual(62, $y);
         self::assertLessThan((float) $crawler->filter('[data-tetno="72"]')->attr('cy'), $y);
     }
