@@ -39,7 +39,7 @@ final class WykresTetnaTest extends TestCase
         ]);
 
         self::assertSame([70, 80], array_column($wykres->punkty, 'wartosc'));
-        self::assertLessThan((float) $wykres->punkty[0]['x'], (float) $wykres->punkty[1]['x']);
+        self::assertLessThan((float) $wykres->punkty[1]['x'], (float) $wykres->punkty[0]['x']);
     }
 
     public function testPustyZbiorNieTworzyPunktow(): void
