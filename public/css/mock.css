@@ -25,6 +25,8 @@
     --muted: #627289;
     --border: #dce3ee;
     --teal: #16847f;
+    --chart-reference: #7a3d08;
+    --chart-reference-background: #fff0d6;
 }
 
 * { box-sizing: border-box; }
@@ -166,7 +168,9 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .chart-card svg { display: block; width: 100%; height: auto; }
 .axis { fill: var(--muted); font-size: 12px; }
 .grid { stroke: #e6edf5; stroke-width: 1; }
-.reference-line { stroke-width: 1.8; stroke-dasharray: 1 4; stroke-linecap: round; }
+.reference-line { stroke: var(--chart-reference); stroke-width: 3; stroke-dasharray: 8 5; }
+.reference-badge { fill: var(--chart-reference-background); }
+.reference-value { fill: var(--chart-reference); font-size: 15px; font-weight: 700; }
 .series { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .systolic { stroke: var(--primary); }
 .diastolic, .pulse { stroke: var(--teal); }
@@ -288,8 +292,8 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .legend-line { flex: 0 0 24px; border-top: 3px solid var(--teal); }
 .legend-line.systolic { border-color: var(--primary); }
 .legend-line.diastolic { border-top-style: dashed; }
-.legend-line.reference { border-top-style: dotted; }
-.legend-reference { color: var(--muted); font-size: 14px; }
+.legend-line.reference { border-top: 3px dashed var(--chart-reference); }
+.legend-reference { color: var(--chart-reference); font-size: 14px; }
 .series-toggle[aria-pressed="false"] .tick { background: #fff; border: 1px solid #9caac0; }
 .chart-exit { margin-top: 34px; }
 
