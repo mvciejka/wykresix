@@ -18,34 +18,20 @@ document.querySelectorAll('[data-mock-edit]').forEach((form) => {
     });
 });
 
-const chart = document.querySelector('.chart-card');
-document.querySelectorAll('[data-toggle]').forEach((button) => {
+const chart = document.querySelector('#chart-plot');
+const seriesToggles = Array.from(document.querySelectorAll('[data-toggle]'));
+const noVisibleSeries = document.querySelector('[data-no-visible-series]');
+
+seriesToggles.forEach((button) => {
     button.addEventListener('click', () => {
         const on = button.getAttribute('aria-pressed') !== 'true';
         button.setAttribute('aria-pressed', String(on));
-        chart?.classList.toggle('is-off-' + button.dataset.toggle, !on);
-    });
-});
-
-const periodButton = document.querySelector('.period-button');
-const periodList = document.querySelector('.period-list');
-const periodCurrent = document.querySelector('[data-period-current]');
-periodButton?.addEventListener('click', () => {
-    const open = periodList.hasAttribute('hidden');
-    periodList.toggleAttribute('hidden', !open);
-    periodButton.setAttribute('aria-expanded', String(open));
-});
-periodList?.querySelectorAll('[data-period]').forEach((choice) => {
-    choice.addEventListener('click', () => {
-        const period = choice.dataset.period;
-        periodCurrent.textContent = choice.textContent;
-        document.querySelectorAll('.date').forEach((label) => {
-            label.textContent = label.dataset[period];
+        chart.querySelectorAll('[data-series]').forEach((series) => {
+            if (series.dataset.series === button.dataset.toggle) {
+                series.classList.toggle('is-hidden', !on);
+            }
         });
-        periodList.querySelectorAll('button').forEach((item) => item.removeAttribute('aria-current'));
-        choice.setAttribute('aria-current', 'true');
-        periodList.hidden = true;
-        periodButton.setAttribute('aria-expanded', 'false');
+        noVisibleSeries.hidden = seriesToggles.some((toggle) => toggle.getAttribute('aria-pressed') === 'true');
     });
 });
 

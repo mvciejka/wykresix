@@ -173,6 +173,8 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .series.systolic { stroke: var(--primary); }
 .series.diastolic, .series.pulse { stroke: var(--teal); }
 .point { fill: var(--teal); }
+.point.systolic { fill: var(--primary); }
+.chart-card [data-series].is-hidden { display: none; }
 .point-value { fill: #19283f; font-size: 16px; font-weight: 600; }
 .chart-unit { margin: 0; padding: 14px 16px 0; color: var(--muted); font-size: 16px; }
 .chart-empty {
@@ -204,6 +206,7 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .shift-button.is-disabled { background: #f6f8fc; color: var(--muted); }
 .point-left { transform: rotate(180deg); }
 .view-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.view-switch.with-year { grid-template-columns: repeat(2, 1fr); }
 .view-button {
     display: flex;
     align-items: center;
@@ -235,11 +238,7 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     font-size: 16px;
 }
 .chart-range button { grid-column: 1 / -1; }
-.chart-card.is-off-systolic [data-series="systolic"],
-.chart-card.is-off-diastolic [data-series="diastolic"],
-.chart-card.is-off-pulse [data-series="pulse"] { display: none; }
-.legend { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-.series-toggles { display: flex; gap: 16px; }
+.series-toggles { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
 .series-toggle {
     display: flex;
     align-items: center;
@@ -266,47 +265,6 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 }
 .tick.diastolic, .tick.pulse { background-color: var(--teal); }
 .series-toggle[aria-pressed="false"] .tick { background: #fff; border: 1px solid #9caac0; }
-.goals { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 16px; }
-.goals span { display: inline-block; width: 18px; height: 0; border-top: 2px dashed #b7c3d6; }
-.period { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 16px; }
-.period > span { flex: 1; color: var(--muted); font-size: 16px; font-weight: 500; }
-.period-button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 204px;
-    min-height: 52px;
-    padding: 14px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #fff;
-    color: #19283f;
-    font-weight: 500;
-    cursor: pointer;
-}
-.period-button:hover { background: #f3f6ff; }
-.period-list {
-    position: absolute;
-    top: 58px;
-    right: 0;
-    z-index: 2;
-    width: 204px;
-    margin: 0;
-    padding: 6px;
-    list-style: none;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #fff;
-}
-.period-list button {
-    justify-content: flex-start;
-    min-height: 44px;
-    padding: 0 12px;
-    background: transparent;
-    color: #19283f;
-    font-weight: 500;
-}
-.period-list button:hover, .period-list button[aria-current="true"] { background: #eaf0ff; }
 .chart-exit { margin-top: 34px; }
 
 .history-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }

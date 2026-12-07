@@ -7,9 +7,14 @@ final class WidokWykresu
     public const DZIEN = 'dzien';
     public const TYDZIEN = 'tydzien';
     public const MIESIAC = 'miesiac';
+    public const ROK = 'rok';
 
-    public static function rozpoznaj(mixed $widok): ?string
+    public static function rozpoznaj(mixed $widok, bool $uwzglednijRok = false): ?string
     {
+        if ($uwzglednijRok && $widok === self::ROK) {
+            return self::ROK;
+        }
+
         return is_string($widok) && in_array($widok, [self::DZIEN, self::TYDZIEN, self::MIESIAC], true) ? $widok : null;
     }
 
@@ -22,6 +27,10 @@ final class WidokWykresu
             self::MIESIAC => [
                 $dzien->modify('first day of this month'),
                 $dzien->modify('last day of this month'),
+            ],
+            self::ROK => [
+                $dzien->modify('first day of january this year'),
+                $dzien->modify('last day of december this year'),
             ],
             default => throw new \InvalidArgumentException($widok),
         };
@@ -41,7 +50,7 @@ final class WidokWykresu
 
     public static function przesun(\DateTimeImmutable $dzien, string $widok, int $kierunek): \DateTimeImmutable
     {
-        if (self::rozpoznaj($widok) === null) {
+        if (self::rozpoznaj($widok, true) === null) {
             throw new \InvalidArgumentException($widok);
         }
 
@@ -56,7 +65,8 @@ final class WidokWykresu
         return match ($widok) {
             self::DZIEN => $dzien->modify($znak.$kroki.' day'),
             self::TYDZIEN => $dzien->modify($znak.($kroki * 7).' days'),
-            self::MIESIAC => self::przesunMiesiac($dzien, $kierunek < 0 ? -$kroki : $kroki),
+            self::MIESIAC => self::przesunMiesiac($dzien, $kierunek),
+            self::ROK => self::przesunMiesiac($dzien, $kierunek * 12),
         };
     }
 
