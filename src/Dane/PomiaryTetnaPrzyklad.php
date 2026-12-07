@@ -4,7 +4,7 @@ namespace App\Dane;
 
 final class PomiaryTetnaPrzyklad
 {
-    public const EMAIL = 'test@mopa-test.pl';
+    public const EMAIL = 'test@test.pl';
     public const HASLO = '123123123';
 
     public static function rok(\DateTimeImmutable $dzisiaj): int
