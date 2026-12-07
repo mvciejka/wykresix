@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Repository\PomiarTetnaRepository;
+use App\Wykres\WykresTetna;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,9 +23,18 @@ final class MockController extends AbstractController
     }
 
     #[Route('/pomiary/{kind}/wykres', name: 'app_mock_chart', requirements: ['kind' => 'cisnienie|tetno'], methods: ['GET'])]
-    public function chart(string $kind): Response
+    public function chart(string $kind, PomiarTetnaRepository $pomiaryTetna): Response
     {
-        return $this->render('mock/chart.html.twig', ['kind' => $kind]);
+        $parametry = ['kind' => $kind];
+        if ($kind === 'tetno') {
+            // TODO: włączanie i wyłączanie poszczególnych serii danych.
+            // TODO: porównanie wyników pomiarów z wartościami referencyjnymi.
+            // TODO: legenda rozróżniająca serie danych.
+            // TODO: aktualizacja wykresu po zmianie wyświetlanych serii lub zastosowaniu filtrów.
+            $parametry['wykres'] = WykresTetna::zPomiarow($pomiaryTetna->findWZakresie(null, null));
+        }
+
+        return $this->render('mock/chart.html.twig', $parametry);
     }
 
     #[Route('/pomiary/{kind}/edycja', name: 'app_mock_edit', requirements: ['kind' => 'cisnienie|tetno'], methods: ['GET'])]

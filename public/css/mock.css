@@ -171,6 +171,8 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .diastolic, .tick.diastolic, .pulse, .tick.pulse { stroke: var(--teal); }
 .series.systolic { stroke: var(--primary); }
 .series.diastolic, .series.pulse { stroke: var(--teal); }
+.point { fill: var(--teal); }
+.point-value { fill: #19283f; font-size: 16px; font-weight: 600; }
 .chart-card.is-off-systolic [data-series="systolic"],
 .chart-card.is-off-diastolic [data-series="diastolic"],
 .chart-card.is-off-pulse [data-series="pulse"] { display: none; }
