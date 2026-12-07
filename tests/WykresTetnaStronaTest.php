@@ -165,6 +165,38 @@ final class WykresTetnaStronaTest extends WebTestCase
         self::assertSame(['55', '60', '72', '64', '99'], $this->client->getCrawler()->filter('[data-tetno]')->each(static fn ($node) => $node->attr('data-tetno')));
     }
 
+    public function testWlasnyZakresPrzesuwaSieOTyleSamoDni(): void
+    {
+        $user = $this->createUser('wykres-zakres@example.com');
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        foreach ([
+            ['2026-11-08 12:00:00', 55],
+            ['2026-11-09 12:00:00', 60],
+            ['2026-11-12 10:00:00', 72],
+            ['2026-11-15 12:00:00', 64],
+            ['2026-11-16 12:00:00', 99],
+        ] as [$czas, $tetno]) {
+            $connection->insert('pomiar_tetna', ['uzytkownik_id' => $user->getId(), 'tetno' => $tetno, 'data_pomiaru' => $czas]);
+        }
+
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/pomiary/tetno/wykres?od=2026-11-09&do=2026-11-15');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['60', '72', '64'], $crawler->filter('[data-tetno]')->each(static fn ($node) => $node->attr('data-tetno')));
+        self::assertSelectorExists('a[href="/pomiary/tetno/wykres?od=2026-11-02&do=2026-11-08"][aria-label="Poprzedni zakres"]');
+        self::assertSelectorExists('a[href="/pomiary/tetno/wykres?od=2026-11-16&do=2026-11-22"][aria-label="Następny zakres"]');
+
+        $this->client->click($crawler->selectLink('Dalej')->link());
+        self::assertSame(['99'], $this->client->getCrawler()->filter('[data-tetno]')->each(static fn ($node) => $node->attr('data-tetno')));
+        self::assertInputValueSame('od', '2026-11-16');
+        self::assertInputValueSame('do', '2026-11-22');
+
+        $this->client->click($this->client->getCrawler()->selectLink('Wstecz')->link());
+        self::assertInputValueSame('od', '2026-11-09');
+        self::assertInputValueSame('do', '2026-11-15');
+    }
+
     public function testNiepoprawnyZakresNiePokazujePomiarow(): void
     {
         $user = $this->createUser('wykres-blad@example.com');

@@ -35,6 +35,23 @@ final class ZakresDat
         return $this->blad === null;
     }
 
+    public function przesunOSwojaDlugosc(int $kierunek): ?self
+    {
+        if ($this->od === null || $this->do === null || $this->blad !== null || $kierunek === 0) {
+            return null;
+        }
+
+        $poczatek = $this->od->setTime(0, 0);
+        $koniec = $this->do->setTime(0, 0);
+        $dni = (int) $poczatek->diff($koniec)->days + 1;
+        $krok = ($kierunek < 0 ? '-' : '+').$dni.' days';
+
+        return self::zPol(
+            $poczatek->modify($krok)->format('Y-m-d'),
+            $koniec->modify($krok)->format('Y-m-d'),
+        );
+    }
+
     public static function odczytajDzien(mixed $wartosc): ?\DateTimeImmutable
     {
         $zakres = self::zPol($wartosc, $wartosc);

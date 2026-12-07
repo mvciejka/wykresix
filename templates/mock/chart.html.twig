@@ -64,6 +64,15 @@
                         Dalej
                         <img src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
                     </a>
+                {% elseif wsteczOd %}
+                    <a class="shift-button" href="{{ path('app_mock_chart', {kind: 'tetno', od: wsteczOd, do: wsteczDo}) }}" aria-label="Poprzedni zakres">
+                        <img class="point-left" src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+                        Wstecz
+                    </a>
+                    <a class="shift-button" href="{{ path('app_mock_chart', {kind: 'tetno', od: naprzodOd, do: naprzodDo}) }}" aria-label="Następny zakres">
+                        Dalej
+                        <img src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+                    </a>
                 {% else %}
                     <span class="shift-button is-disabled" aria-disabled="true">
                         <img class="point-left" src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">

@@ -38,6 +38,30 @@ final class ZakresDatTest extends TestCase
         self::assertSame('2026-11-10', $zakres->doPole);
     }
 
+    public function testWlasnyZakresPrzesuwaSieOSwojaDlugosc(): void
+    {
+        $zakres = ZakresDat::zPol('2026-11-09', '2026-11-15');
+
+        self::assertSame('2026-11-02', $zakres->przesunOSwojaDlugosc(-1)?->odPole);
+        self::assertSame('2026-11-08', $zakres->przesunOSwojaDlugosc(-1)?->doPole);
+        self::assertSame('2026-11-16', $zakres->przesunOSwojaDlugosc(1)?->odPole);
+        self::assertSame('2026-11-22', $zakres->przesunOSwojaDlugosc(1)?->doPole);
+    }
+
+    public function testJedenDzienPrzesuwaSieODzien(): void
+    {
+        $zakres = ZakresDat::zPol('2026-12-31', '2026-12-31');
+
+        self::assertSame('2027-01-01', $zakres->przesunOSwojaDlugosc(1)?->odPole);
+        self::assertSame('2027-01-01', $zakres->przesunOSwojaDlugosc(1)?->doPole);
+    }
+
+    public function testZakresBezKoncaNieDajeSiePrzesunac(): void
+    {
+        self::assertNull(ZakresDat::zPol('2026-11-09', null)->przesunOSwojaDlugosc(1));
+        self::assertNull(ZakresDat::zPol('2026-11-15', '2026-11-09')->przesunOSwojaDlugosc(1));
+    }
+
     public function testOdrzucaNieistniejacyDzien(): void
     {
         $zakres = ZakresDat::zPol('2026-02-31', '');
