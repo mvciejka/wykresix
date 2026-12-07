@@ -28,6 +28,7 @@
 }
 
 * { box-sizing: border-box; }
+html { overflow-x: clip; }
 body { margin: 0; min-width: 320px; }
 [hidden] { display: none !important; }
 button, input, a { font: inherit; }
@@ -219,9 +220,12 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 }
 .view-button:hover { background: #f3f6ff; text-decoration: none; }
 .view-button.is-active, .view-button.is-active:hover { border-color: var(--primary); background: var(--primary); color: #fff; }
-.chart-range { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
-.chart-range label { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
+.chart-range { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+.chart-range label { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
 .chart-range input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     min-height: 52px;
     padding: 0 14px;
     border: 1px solid var(--border);
