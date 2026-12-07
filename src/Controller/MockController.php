@@ -46,6 +46,8 @@ final class MockController extends AbstractController
             $parametry['zakres'] = $zakres;
             $parametry['widok'] = $widok;
             $parametry['dzien'] = $kotwica->format('Y-m-d');
+            $parametry['wstecz'] = $widok === null ? null : WidokWykresu::przesun($kotwica, $widok, -1)->format('Y-m-d');
+            $parametry['naprzod'] = $widok === null ? null : WidokWykresu::przesun($kotwica, $widok, 1)->format('Y-m-d');
             $parametry['wykres'] = WykresTetna::zPomiarow(
                 $zakres->poprawny() ? $pomiaryTetna->findWZakresie($zakres->od, $zakres->do) : [],
             );

@@ -44,6 +44,27 @@ final class WidokWykresuTest extends TestCase
         self::assertSame('2026-11-30', $listopad->doPole);
     }
 
+    public function testPrzesuniecieZalezyOdWidoku(): void
+    {
+        $dzien = new \DateTimeImmutable('2026-11-12');
+
+        self::assertSame('2026-11-11', WidokWykresu::przesun($dzien, WidokWykresu::DZIEN, -1)->format('Y-m-d'));
+        self::assertSame('2026-11-13', WidokWykresu::przesun($dzien, WidokWykresu::DZIEN, 1)->format('Y-m-d'));
+        self::assertSame('2026-11-05', WidokWykresu::przesun($dzien, WidokWykresu::TYDZIEN, -1)->format('Y-m-d'));
+        self::assertSame('2026-11-19', WidokWykresu::przesun($dzien, WidokWykresu::TYDZIEN, 1)->format('Y-m-d'));
+        self::assertSame('2026-10-12', WidokWykresu::przesun($dzien, WidokWykresu::MIESIAC, -1)->format('Y-m-d'));
+        self::assertSame('2026-12-12', WidokWykresu::przesun($dzien, WidokWykresu::MIESIAC, 1)->format('Y-m-d'));
+    }
+
+    public function testPrzesuniecieMiesiacaNieWychodziPozaLiczbeDni(): void
+    {
+        $koniecStycznia = new \DateTimeImmutable('2026-01-31');
+
+        self::assertSame('2026-02-28', WidokWykresu::przesun($koniecStycznia, WidokWykresu::MIESIAC, 1)->format('Y-m-d'));
+        self::assertSame('2025-12-31', WidokWykresu::przesun($koniecStycznia, WidokWykresu::MIESIAC, -1)->format('Y-m-d'));
+        self::assertSame('2025-12-31', WidokWykresu::przesun(new \DateTimeImmutable('2026-01-01'), WidokWykresu::DZIEN, -1)->format('Y-m-d'));
+    }
+
     public function testNieznanyWidokJestPomijany(): void
     {
         self::assertNull(WidokWykresu::rozpoznaj('rok'));

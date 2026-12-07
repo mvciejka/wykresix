@@ -183,6 +183,25 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     color: #19283f;
     font-size: 16px;
 }
+.shift-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.shift-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: #19283f;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.shift-button:hover { background: #f3f6ff; text-decoration: none; }
+.shift-button.is-disabled { background: #f6f8fc; color: var(--muted); }
+.point-left { transform: rotate(180deg); }
 .view-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
 .view-button {
     display: flex;

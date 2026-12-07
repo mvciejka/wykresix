@@ -126,6 +126,45 @@ final class WykresTetnaStronaTest extends WebTestCase
         return $crawler->filter('[data-tetno]')->each(static fn ($node) => $node->attr('data-tetno'));
     }
 
+    public function testStrzalkiPrzesuwajaWidokODzienTydzienLubMiesiac(): void
+    {
+        $user = $this->createUser('wykres-przesuniecie@example.com');
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        foreach ([
+            ['2026-10-31 12:00:00', 40],
+            ['2026-11-08 12:00:00', 55],
+            ['2026-11-09 12:00:00', 60],
+            ['2026-11-12 10:00:00', 72],
+            ['2026-11-15 12:00:00', 64],
+            ['2026-11-16 12:00:00', 99],
+            ['2026-12-01 12:00:00', 41],
+        ] as [$czas, $tetno]) {
+            $connection->insert('pomiar_tetna', ['uzytkownik_id' => $user->getId(), 'tetno' => $tetno, 'data_pomiaru' => $czas]);
+        }
+
+        $this->client->loginUser($user);
+        $this->client->request('GET', '/pomiary/tetno/wykres');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.shift-button.is-disabled');
+        self::assertSelectorNotExists('a.shift-button');
+
+        $crawler = $this->client->request('GET', '/pomiary/tetno/wykres?widok=dzien&dzien=2026-11-09');
+        self::assertSelectorExists('a[href="/pomiary/tetno/wykres?widok=dzien&dzien=2026-11-08"][aria-label="Poprzedni dzień"]');
+        self::assertSelectorExists('a[href="/pomiary/tetno/wykres?widok=dzien&dzien=2026-11-10"][aria-label="Następny dzień"]');
+        $this->client->click($crawler->selectLink('Wstecz')->link());
+        self::assertSame(['55'], $this->client->getCrawler()->filter('[data-tetno]')->each(static fn ($node) => $node->attr('data-tetno')));
+
+        $crawler = $this->client->request('GET', '/pomiary/tetno/wykres?widok=tydzien&dzien=2026-11-12');
+        $this->client->click($crawler->selectLink('Dalej')->link());
+        self::assertSame(['99'], $this->client->getCrawler()->filter('[data-tetno]')->each(static fn ($node) => $node->attr('data-tetno')));
+
+        $crawler = $this->client->request('GET', '/pomiary/tetno/wykres?widok=miesiac&dzien=2026-11-12');
+        $this->client->click($crawler->selectLink('Wstecz')->link());
+        self::assertSame(['40'], $this->client->getCrawler()->filter('[data-tetno]')->each(static fn ($node) => $node->attr('data-tetno')));
+        $this->client->click($this->client->getCrawler()->selectLink('Dalej')->link());
+        self::assertSame(['55', '60', '72', '64', '99'], $this->client->getCrawler()->filter('[data-tetno]')->each(static fn ($node) => $node->attr('data-tetno')));
+    }
+
     public function testNiepoprawnyZakresNiePokazujePomiarow(): void
     {
         $user = $this->createUser('wykres-blad@example.com');

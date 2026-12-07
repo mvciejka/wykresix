@@ -38,4 +38,35 @@ final class WidokWykresu
 
         return [$poniedzialek, $poniedzialek->modify('+6 days')];
     }
+
+    public static function przesun(\DateTimeImmutable $dzien, string $widok, int $kierunek): \DateTimeImmutable
+    {
+        if (self::rozpoznaj($widok) === null) {
+            throw new \InvalidArgumentException($widok);
+        }
+
+        $dzien = $dzien->setTime(0, 0);
+        if ($kierunek === 0) {
+            return $dzien;
+        }
+
+        $znak = $kierunek < 0 ? '-' : '+';
+        $kroki = abs($kierunek);
+
+        return match ($widok) {
+            self::DZIEN => $dzien->modify($znak.$kroki.' day'),
+            self::TYDZIEN => $dzien->modify($znak.($kroki * 7).' days'),
+            self::MIESIAC => self::przesunMiesiac($dzien, $kierunek < 0 ? -$kroki : $kroki),
+        };
+    }
+
+    private static function przesunMiesiac(\DateTimeImmutable $dzien, int $miesiace): \DateTimeImmutable
+    {
+        $numerDnia = (int) $dzien->format('j');
+        $znak = $miesiace < 0 ? '-' : '+';
+        $pierwszy = $dzien->modify('first day of this month')->modify($znak.abs($miesiace).' month');
+        $ostatni = (int) $pierwszy->modify('last day of this month')->format('j');
+
+        return $pierwszy->setDate((int) $pierwszy->format('Y'), (int) $pierwszy->format('n'), min($numerDnia, $ostatni));
+    }
 }
