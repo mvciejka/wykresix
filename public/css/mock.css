@@ -222,6 +222,25 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 }
 .view-button:hover { background: #f3f6ff; text-decoration: none; }
 .view-button.is-active, .view-button.is-active:hover { border-color: var(--primary); background: var(--primary); color: #fff; }
+.chart-profiles { margin-bottom: 16px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+.chart-profiles summary { min-height: 44px; padding: 10px 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.chart-profiles summary span { display: block; margin-left: 1em; color: var(--muted); font-weight: 500; }
+.chart-profiles ul { display: grid; gap: 4px; margin: 0; padding: 0 8px 8px; list-style: none; }
+.chart-profiles a {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 44px;
+    padding: 8px;
+    border-radius: 8px;
+    color: #19283f;
+    text-decoration: none;
+}
+.chart-profiles a:hover, .chart-profiles a[aria-current="true"] { background: #eaf0ff; }
+.chart-profiles a[aria-current="true"] { font-weight: 600; }
+.chart-profiles a span { color: var(--muted); }
 .chart-range { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
 .chart-range label { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
 .chart-range input {

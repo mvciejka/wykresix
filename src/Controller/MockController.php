@@ -15,10 +15,25 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class MockController extends AbstractController
 {
-    private const WARTOSCI_REFERENCYJNE = [
-        'tetno' => ['pulse' => 75],
-        'cisnienie' => ['systolic' => 120, 'diastolic' => 80],
+    private const DOMYSLNY_PROFIL = 'sredni';
+    private const PROFILE_REFERENCYJNE = [
+        'mlody' => [
+            'etykieta' => 'Osoba młoda',
+            'tetno' => ['pulse' => 70],
+            'cisnienie' => ['systolic' => 115, 'diastolic' => 75],
+        ],
+        'sredni' => [
+            'etykieta' => 'Osoba w średnim wieku',
+            'tetno' => ['pulse' => 75],
+            'cisnienie' => ['systolic' => 120, 'diastolic' => 80],
+        ],
+        'starszy' => [
+            'etykieta' => 'Osoba starsza',
+            'tetno' => ['pulse' => 80],
+            'cisnienie' => ['systolic' => 125, 'diastolic' => 85],
+        ],
     ];
+
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function home(): Response
     {
@@ -61,9 +76,17 @@ final class MockController extends AbstractController
         $parametry['naprzodOd'] = $naprzodZakres?->odPole;
         $parametry['naprzodDo'] = $naprzodZakres?->doPole;
         $pomiary = $zakres->poprawny() ? $repozytorium->findWZakresie($zakres->od, $zakres->do) : [];
-        $referencje = self::WARTOSCI_REFERENCYJNE[$kind];
-        $serie = array_keys($referencje);
         $query = $request->query->all();
+        $profil = $query['profil'] ?? null;
+        if (!is_string($profil) || !isset(self::PROFILE_REFERENCYJNE[$profil])) {
+            $profil = self::DOMYSLNY_PROFIL;
+        }
+
+        $referencje = self::PROFILE_REFERENCYJNE[$profil][$kind];
+        $serie = array_keys($referencje);
+        $parametry['profile'] = self::PROFILE_REFERENCYJNE;
+        $parametry['profil'] = $profil;
+        $parametry['domyslnyProfil'] = self::DOMYSLNY_PROFIL;
         $ukryte = is_string($query['ukryte'] ?? null) ? explode(',', $query['ukryte']) : [];
         $parametry['ukryte'] = array_values(array_intersect($serie, $ukryte));
         $parametry['referencje'] = $referencje;

@@ -267,6 +267,23 @@ final class WykresStronaTest extends WebTestCase
         self::assertInputValueSame('od', '2026-01-01');
         self::assertInputValueSame('do', '2026-12-31');
         self::assertCount(2, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
+
+        $this->client->click($this->client->getCrawler()->filter('.chart-profiles a[href*="profil=starszy"]')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.chart-profiles a[aria-current="true"]', 'Osoba starsza');
+        self::assertSelectorExists('.view-button[aria-current="true"][href*="widok=rok"]');
+        self::assertSelectorExists('[data-series="systolic"] [data-reference="125"]');
+        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="85"]');
+
+        $this->client->submit($this->client->getCrawler()->selectButton('Pokaż zakres')->form([
+            'od' => '2026-11-12',
+            'do' => '2026-11-12',
+        ]));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-series="systolic"] [data-reference="125"]');
+        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="85"]');
     }
 
     public function testOsPozostajeWidocznaPoUkryciuWszystkichSerii(): void
@@ -288,6 +305,13 @@ final class WykresStronaTest extends WebTestCase
         $y = (float) $crawler->filter('line[data-reference="75"]')->attr('y1');
         self::assertGreaterThanOrEqual(62, $y);
         self::assertLessThan((float) $crawler->filter('[data-tetno="72"]')->attr('cy'), $y);
+
+        $this->client->click($crawler->filter('.chart-profiles a[href*="profil=mlody"]')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.chart-profiles summary', 'Osoba młoda');
+        self::assertSelectorExists('[data-series="pulse"].is-hidden [data-reference="70"]');
+        self::assertSelectorNotExists('[data-reference="75"]');
     }
 
     private function createUser(string $email): Uzytkownik

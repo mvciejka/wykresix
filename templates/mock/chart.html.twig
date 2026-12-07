@@ -8,7 +8,8 @@
     </header>
     <div class="screen-body chart-screen">
         {% set etykiety = {pulse: 'Tętno', systolic: 'Skurczowe', diastolic: 'Rozkurczowe'} %}
-        {% set ustawienia = ukryte ? {ukryte: ukryte|join(',')} : {} %}
+        {% set ustawieniaSerii = ukryte ? {ukryte: ukryte|join(',')} : {} %}
+        {% set ustawienia = profil == domyslnyProfil ? ustawieniaSerii : ustawieniaSerii|merge({profil: profil}) %}
         {% set wszystkieUkryte = ukryte|length == serie|length %}
         <nav class="view-switch{{ pulse ? '' : ' with-year' }}" aria-label="Widok wykresu">
             {% set widoki = [
@@ -25,6 +26,30 @@
                    {% if widok == pozycja.id %}aria-current="true"{% endif %}>{{ pozycja.etykieta }}</a>
             {% endfor %}
         </nav>
+        <details class="chart-profiles">
+            <summary>
+                Profil demonstracyjny
+                <span>{{ profile[profil].etykieta }}</span>
+            </summary>
+            {% set zakresProfilu = widok
+                ? {widok: widok, dzien: dzien}
+                : {od: zakres.odPole, do: zakres.doPole}|filter(wartosc => wartosc is not empty)
+            %}
+            <ul aria-label="Profile wartości referencyjnych">
+                {% for id, opcja in profile %}
+                    {% set parametryProfilu = {kind: kind}|merge(zakresProfilu, ustawieniaSerii) %}
+                    {% if id != domyslnyProfil %}
+                        {% set parametryProfilu = parametryProfilu|merge({profil: id}) %}
+                    {% endif %}
+                    <li>
+                        <a data-chart-view href="{{ path('app_mock_chart', parametryProfilu) }}"{% if id == profil %} aria-current="true"{% endif %}>
+                            {{ opcja.etykieta }}
+                            <span>{{ pulse ? opcja.tetno.pulse ~ ' uderzeń/min' : opcja.cisnienie.systolic ~ '/' ~ opcja.cisnienie.diastolic ~ ' mmHg' }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </details>
         {% set wykres = serie|first %}
         {% if zakres.blad %}
             <p class="chart-empty" role="alert">{{ zakres.blad }}</p>
@@ -122,6 +147,9 @@
         </div>
         <form class="chart-range" method="get" action="{{ path('app_mock_chart', {kind: kind}) }}">
             <input type="hidden" name="ukryte" data-hidden-series value="{{ ukryte|join(',') }}"{% if not ukryte %} disabled{% endif %}>
+            {% if profil != domyslnyProfil %}
+                <input type="hidden" name="profil" value="{{ profil }}">
+            {% endif %}
             <label>Data od
                 <input type="date" name="od" value="{{ zakres.odPole }}" autocomplete="off">
             </label>
