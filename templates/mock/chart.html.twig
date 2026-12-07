@@ -8,7 +8,11 @@
     </header>
     <div class="screen-body chart-screen">
         {% if pulse %}
-            {% if not wykres.pusty %}
+            {% if zakres.blad %}
+                <p class="chart-empty" role="alert">{{ zakres.blad }}</p>
+            {% elseif wykres.pusty %}
+                <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
+            {% else %}
                 <div class="chart-card">
                     <svg viewBox="0 0 342 300" role="img" aria-labelledby="pulse-chart-title">
                         <title id="pulse-chart-title">Zapisane pomiary tętna: {{ wykres.opis }}</title>
@@ -30,6 +34,15 @@
                     </svg>
                 </div>
             {% endif %}
+            <form class="chart-range" method="get" action="{{ path('app_mock_chart', {kind: 'tetno'}) }}">
+                <label>Data od
+                    <input type="date" name="od" value="{{ zakres.odPole }}" autocomplete="off">
+                </label>
+                <label>Data do
+                    <input type="date" name="do" value="{{ zakres.doPole }}" autocomplete="off">
+                </label>
+                <button type="submit">Pokaż zakres</button>
+            </form>
             {# TODO: włączanie i wyłączanie poszczególnych serii danych #}
             {# TODO: porównanie wyników pomiarów z wartościami referencyjnymi #}
             {# TODO: legenda rozróżniająca serie danych #}

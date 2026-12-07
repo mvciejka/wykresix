@@ -173,6 +173,27 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .series.diastolic, .series.pulse { stroke: var(--teal); }
 .point { fill: var(--teal); }
 .point-value { fill: #19283f; font-size: 16px; font-weight: 600; }
+.chart-empty {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: #19283f;
+    font-size: 16px;
+}
+.chart-range { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.chart-range label { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
+.chart-range input {
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: inherit;
+    font-size: 16px;
+}
+.chart-range button { grid-column: 1 / -1; }
 .chart-card.is-off-systolic [data-series="systolic"],
 .chart-card.is-off-diastolic [data-series="diastolic"],
 .chart-card.is-off-pulse [data-series="pulse"] { display: none; }
