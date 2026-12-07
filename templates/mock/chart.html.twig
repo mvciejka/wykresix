@@ -14,9 +14,9 @@
                 <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
             {% else %}
                 <div class="chart-card">
-                    <svg viewBox="0 0 342 300" role="img" aria-labelledby="pulse-chart-title">
+                    <p class="chart-unit">uderzenia/min</p>
+                    <svg viewBox="0 0 342 300" aria-labelledby="pulse-chart-title">
                         <title id="pulse-chart-title">Zapisane pomiary tętna: {{ wykres.opis }}</title>
-                        <text class="axis" x="8" y="28">uderzenia/min</text>
                         {% for kreska in wykres.podzialka %}
                             <text class="axis" x="8" y="{{ kreska.yTekst }}">{{ kreska.etykieta }}</text>
                             <line class="grid" x1="64" y1="{{ kreska.y }}" x2="326" y2="{{ kreska.y }}"/>

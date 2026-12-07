@@ -8,7 +8,7 @@ final class WykresTetna
 {
     private const LEWO = 64.0;
     private const PRAWO = 326.0;
-    private const GORA = 48.0;
+    private const GORA = 62.0;
     private const DOL = 236.0;
 
     /**
@@ -61,7 +61,7 @@ final class WykresTetna
             $punkty[] = [
                 'x' => self::liczba($x),
                 'y' => self::liczba($y),
-                'yWartosci' => self::liczba($y - 16 >= 28 ? $y - 16 : $y + 20),
+                'yWartosci' => self::liczba($y - 18 >= 36 ? $y - 18 : $y + 22),
                 'kotwica' => $x < 88 ? 'start' : ($x > 300 ? 'end' : 'middle'),
                 'wartosc' => (int) $pomiar->getTetno(),
                 'data' => $pomiar->getDataPomiaru()->format($formatDaty),
