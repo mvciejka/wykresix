@@ -166,12 +166,11 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .chart-card svg { display: block; width: 100%; height: auto; }
 .axis { fill: var(--muted); font-size: 12px; }
 .grid { stroke: #e6edf5; stroke-width: 1; }
-.reference-line { stroke-width: 1.5; stroke-dasharray: 5 4; }
+.reference-line { stroke-width: 1.8; stroke-dasharray: 1 4; stroke-linecap: round; }
 .series { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
-.systolic, .tick.systolic { stroke: var(--primary); }
-.diastolic, .tick.diastolic, .pulse, .tick.pulse { stroke: var(--teal); }
-.series.systolic { stroke: var(--primary); }
-.series.diastolic, .series.pulse { stroke: var(--teal); }
+.systolic { stroke: var(--primary); }
+.diastolic, .pulse { stroke: var(--teal); }
+.series.diastolic { stroke-dasharray: 6 4; }
 .point { fill: var(--teal); }
 .point.systolic { fill: var(--primary); }
 .chart-card [data-series].is-hidden { display: none; }
@@ -240,12 +239,14 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .chart-range button { grid-column: 1 / -1; }
 .chart-reference { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 14px; }
 .chart-reference legend { padding: 0 4px; font-weight: 600; }
-.series-toggles { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
+.chart-legend { min-width: 0; margin: 12px 0 0; padding: 4px 12px 8px; border: 1px solid var(--border); border-radius: 14px; }
+.chart-legend legend { padding: 0 4px; font-weight: 600; }
+.series-toggles { display: grid; gap: 4px; }
 .series-toggle {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 7px;
+    gap: 10px;
     width: auto;
     min-height: 44px;
     padding: 0;
@@ -260,12 +261,18 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .tick {
     display: grid;
     place-items: center;
-    width: 18px;
+    flex: 0 0 18px;
     height: 18px;
     border-radius: 5px;
     background: var(--primary) url("../images/mock/check.svg") center / 14px 14px no-repeat;
 }
-.tick.diastolic, .tick.pulse { background-color: var(--teal); }
+.legend-label { display: grid; gap: 3px; padding: 4px 0; text-align: left; }
+.legend-label > span { display: flex; align-items: center; gap: 8px; }
+.legend-line { flex: 0 0 24px; border-top: 3px solid var(--teal); }
+.legend-line.systolic { border-color: var(--primary); }
+.legend-line.diastolic { border-top-style: dashed; }
+.legend-line.reference { border-top-style: dotted; }
+.legend-reference { color: var(--muted); font-size: 14px; }
 .series-toggle[aria-pressed="false"] .tick { background: #fff; border: 1px solid #9caac0; }
 .chart-exit { margin-top: 34px; }
 

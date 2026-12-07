@@ -36,7 +36,6 @@ final class MockController extends AbstractController
     ): Response {
         $parametry = ['kind' => $kind];
         $repozytorium = $kind === 'tetno' ? $pomiaryTetna : $pomiaryCisnienia;
-        // TODO: legenda rozróżniająca serie danych.
         // TODO: aktualizacja wykresu po zmianie wyświetlanych serii lub zastosowaniu filtrów.
         $widok = WidokWykresu::rozpoznaj($request->query->get('widok'), $kind === 'cisnienie');
         $kotwica = ZakresDat::odczytajDzien($request->query->get('dzien'))

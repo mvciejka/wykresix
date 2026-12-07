@@ -65,14 +65,25 @@
                     {% endfor %}
                 </svg>
             </div>
-            <div class="series-toggles" role="group" aria-label="Widoczność serii">
-                {% for id in serie|keys %}
-                    <button type="button" class="series-toggle" data-toggle="{{ id }}" aria-pressed="true" aria-controls="chart-plot">
-                        <span class="tick {{ id }}" aria-hidden="true"></span>
-                        {{ etykiety[id] }}
-                    </button>
-                {% endfor %}
-            </div>
+            <fieldset class="chart-legend">
+                <legend>Legenda</legend>
+                <div class="series-toggles">
+                    {% for id in serie|keys %}
+                        <button type="button" class="series-toggle" data-toggle="{{ id }}" aria-pressed="true" aria-controls="chart-plot">
+                            <span class="tick" aria-hidden="true"></span>
+                            <span class="legend-label">
+                                <span><span class="legend-line {{ id }}" aria-hidden="true"></span>{{ etykiety[id] }}</span>
+                                {% if referencje[id] is defined %}
+                                    <span class="legend-reference">
+                                        <span class="legend-line reference {{ id }}" aria-hidden="true"></span>
+                                        Wartość referencyjna {{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}
+                                    </span>
+                                {% endif %}
+                            </span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </fieldset>
             <p class="chart-empty" data-no-visible-series role="status" hidden>Włącz serię, aby wyświetlić pomiary.</p>
         {% endif %}
         {% set nazwyPrzesuniecia = {
