@@ -37,6 +37,24 @@ class PomiarTetnaRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
+    public function findNajnowszaData(): ?\DateTimeImmutable
+    {
+        $data = $this->createQueryBuilder('p')
+            ->select('MAX(p.data_pomiaru)')
+            ->getQuery()
+            ->getSingleScalarResult();
+        if ($data instanceof \DateTimeInterface) {
+            return \DateTimeImmutable::createFromInterface($data);
+        }
+        if (!is_string($data) || $data === '') {
+            return null;
+        }
+
+        $wynik = date_create_immutable($data);
+
+        return $wynik === false ? null : $wynik;
+    }
+
 //    /**
 //     * @return PomiarTetna[] Returns an array of PomiarTetna objects
 //     */

@@ -35,6 +35,13 @@ final class ZakresDat
         return $this->blad === null;
     }
 
+    public static function odczytajDzien(mixed $wartosc): ?\DateTimeImmutable
+    {
+        $zakres = self::zPol($wartosc, $wartosc);
+
+        return $zakres->poprawny() ? $zakres->od : null;
+    }
+
     private static function dzien(string $wartosc): ?\DateTimeImmutable
     {
         if ($wartosc === '') {

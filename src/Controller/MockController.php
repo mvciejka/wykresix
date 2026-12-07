@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\PomiarTetnaRepository;
+use App\Wykres\WidokWykresu;
 use App\Wykres\WykresTetna;
 use App\Wykres\ZakresDat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,8 +34,18 @@ final class MockController extends AbstractController
             // TODO: porównanie wyników pomiarów z wartościami referencyjnymi.
             // TODO: legenda rozróżniająca serie danych.
             // TODO: aktualizacja wykresu po zmianie wyświetlanych serii lub zastosowaniu filtrów.
-            $zakres = ZakresDat::zPol($request->query->get('od'), $request->query->get('do'));
+            $widok = WidokWykresu::rozpoznaj($request->query->get('widok'));
+            $kotwica = ZakresDat::odczytajDzien($request->query->get('dzien'))
+                ?? ZakresDat::odczytajDzien($request->query->get('do'))
+                ?? ZakresDat::odczytajDzien($request->query->get('od'))
+                ?? $pomiaryTetna->findNajnowszaData()?->setTime(0, 0)
+                ?? new \DateTimeImmutable('today');
+            $zakres = $widok !== null
+                ? WidokWykresu::zakres($widok, $kotwica)
+                : ZakresDat::zPol($request->query->get('od'), $request->query->get('do'));
             $parametry['zakres'] = $zakres;
+            $parametry['widok'] = $widok;
+            $parametry['dzien'] = $kotwica->format('Y-m-d');
             $parametry['wykres'] = WykresTetna::zPomiarow(
                 $zakres->poprawny() ? $pomiaryTetna->findWZakresie($zakres->od, $zakres->do) : [],
             );

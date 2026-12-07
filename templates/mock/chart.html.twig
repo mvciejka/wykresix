@@ -8,6 +8,17 @@
     </header>
     <div class="screen-body chart-screen">
         {% if pulse %}
+            <nav class="view-switch" aria-label="Widok wykresu">
+                {% for pozycja in [
+                    {id: 'dzien', etykieta: 'Dzień'},
+                    {id: 'tydzien', etykieta: 'Tydzień'},
+                    {id: 'miesiac', etykieta: 'Miesiąc'}
+                ] %}
+                    <a class="view-button{{ widok == pozycja.id ? ' is-active' : '' }}"
+                       href="{{ path('app_mock_chart', {kind: 'tetno', widok: pozycja.id, dzien: dzien}) }}"
+                       {% if widok == pozycja.id %}aria-current="true"{% endif %}>{{ pozycja.etykieta }}</a>
+                {% endfor %}
+            </nav>
             {% if zakres.blad %}
                 <p class="chart-empty" role="alert">{{ zakres.blad }}</p>
             {% elseif wykres.pusty %}
