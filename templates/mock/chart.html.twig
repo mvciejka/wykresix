@@ -7,55 +7,121 @@
         <h1>{{ pulse ? 'Wykres tętna' : 'Wykres ciśnienia' }}</h1>
     </header>
     <div class="screen-body chart-screen">
-        <div class="chart-card">
-            <svg viewBox="0 0 342 300" role="img" aria-label="{{ pulse ? 'Przykładowy wykres tętna' : 'Przykładowy wykres ciśnienia' }}">
-                <text class="axis" x="18" y="28">{{ pulse ? 'uderzenia/min' : 'mmHg' }}</text>
-                {% if pulse %}
-                    <text class="axis" x="16" y="58">100</text>
-                    <text class="axis" x="16" y="106">90</text>
-                    <text class="axis" x="16" y="154">80</text>
-                    <text class="axis" x="16" y="202">70</text>
-                    <text class="axis" x="16" y="250">60</text>
+        {% if pulse %}
+            <nav class="view-switch" aria-label="Widok wykresu">
+                {% for pozycja in [
+                    {id: 'dzien', etykieta: 'Dzień'},
+                    {id: 'tydzien', etykieta: 'Tydzień'},
+                    {id: 'miesiac', etykieta: 'Miesiąc'}
+                ] %}
+                    <a class="view-button{{ widok == pozycja.id ? ' is-active' : '' }}"
+                       href="{{ path('app_mock_chart', {kind: 'tetno', widok: pozycja.id, dzien: dzien}) }}"
+                       {% if widok == pozycja.id %}aria-current="true"{% endif %}>{{ pozycja.etykieta }}</a>
+                {% endfor %}
+            </nav>
+            {% if zakres.blad %}
+                <p class="chart-empty" role="alert">{{ zakres.blad }}</p>
+            {% elseif wykres.pusty %}
+                <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
+            {% else %}
+                <div class="chart-card">
+                    <p class="chart-unit">uderzenia/min</p>
+                    <svg viewBox="0 0 342 300" aria-labelledby="pulse-chart-title">
+                        <title id="pulse-chart-title">Zapisane pomiary tętna: {{ wykres.opis }}</title>
+                        {% for kreska in wykres.podzialka %}
+                            <text class="axis" x="8" y="{{ kreska.yTekst }}">{{ kreska.etykieta }}</text>
+                            <line class="grid" x1="64" y1="{{ kreska.y }}" x2="326" y2="{{ kreska.y }}"/>
+                        {% endfor %}
+                        {% for punkt in wykres.punkty %}
+                            {% if punkt.pokazDate %}
+                                <text class="axis date" x="{{ punkt.x }}" y="268" text-anchor="{{ punkt.kotwica }}">{{ punkt.data }}</text>
+                            {% endif %}
+                        {% endfor %}
+                        {% if wykres.linia %}
+                            <polyline class="series pulse" points="{{ wykres.linia }}"/>
+                        {% endif %}
+                        {% for punkt in wykres.punkty %}
+                            <circle class="point" data-tetno="{{ punkt.wartosc }}" data-czas="{{ punkt.czas }}" cx="{{ punkt.x }}" cy="{{ punkt.y }}" r="{{ punkt.promien }}"/>
+                            {% if punkt.pokazWartosc %}
+                                <text class="point-value" x="{{ punkt.x }}" y="{{ punkt.yWartosci }}" text-anchor="{{ punkt.kotwica }}">{{ punkt.wartosc }}</text>
+                            {% endif %}
+                        {% endfor %}
+                    </svg>
+                </div>
+            {% endif %}
+            {% set nazwyPrzesuniecia = {
+                dzien: {wstecz: 'Poprzedni dzień', naprzod: 'Następny dzień'},
+                tydzien: {wstecz: 'Poprzedni tydzień', naprzod: 'Następny tydzień'},
+                miesiac: {wstecz: 'Poprzedni miesiąc', naprzod: 'Następny miesiąc'}
+            } %}
+            <div class="shift-row">
+                {% if widok %}
+                    <a class="shift-button" href="{{ path('app_mock_chart', {kind: 'tetno', widok: widok, dzien: wstecz}) }}" aria-label="{{ nazwyPrzesuniecia[widok].wstecz }}">
+                        <img class="point-left" src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+                        Wstecz
+                    </a>
+                    <a class="shift-button" href="{{ path('app_mock_chart', {kind: 'tetno', widok: widok, dzien: naprzod}) }}" aria-label="{{ nazwyPrzesuniecia[widok].naprzod }}">
+                        Dalej
+                        <img src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+                    </a>
+                {% elseif wsteczOd %}
+                    <a class="shift-button" href="{{ path('app_mock_chart', {kind: 'tetno', od: wsteczOd, do: wsteczDo}) }}" aria-label="Poprzedni zakres">
+                        <img class="point-left" src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+                        Wstecz
+                    </a>
+                    <a class="shift-button" href="{{ path('app_mock_chart', {kind: 'tetno', od: naprzodOd, do: naprzodDo}) }}" aria-label="Następny zakres">
+                        Dalej
+                        <img src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+                    </a>
                 {% else %}
+                    <span class="shift-button is-disabled" aria-disabled="true">
+                        <img class="point-left" src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+                        Wstecz
+                    </span>
+                    <span class="shift-button is-disabled" aria-disabled="true">
+                        Dalej
+                        <img src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
+                    </span>
+                {% endif %}
+            </div>
+            <form class="chart-range" method="get" action="{{ path('app_mock_chart', {kind: 'tetno'}) }}">
+                <label>Data od
+                    <input type="date" name="od" value="{{ zakres.odPole }}" autocomplete="off">
+                </label>
+                <label>Data do
+                    <input type="date" name="do" value="{{ zakres.doPole }}" autocomplete="off">
+                </label>
+                <button type="submit">Pokaż zakres</button>
+            </form>
+            {# TODO: włączanie i wyłączanie poszczególnych serii danych #}
+            {# TODO: porównanie wyników pomiarów z wartościami referencyjnymi #}
+            {# TODO: legenda rozróżniająca serie danych #}
+            {# TODO: aktualizacja wykresu po zmianie wyświetlanych serii lub zastosowaniu filtrów #}
+        {% else %}
+            <div class="chart-card">
+                <svg viewBox="0 0 342 300" role="img" aria-label="Przykładowy wykres ciśnienia">
+                    <text class="axis" x="18" y="28">mmHg</text>
                     <text class="axis" x="16" y="58">160</text>
                     <text class="axis" x="16" y="96">140</text>
                     <text class="axis" x="16" y="134">120</text>
                     <text class="axis" x="16" y="172">100</text>
                     <text class="axis" x="16" y="210">80</text>
                     <text class="axis" x="16" y="248">60</text>
-                {% endif %}
-                {% if pulse %}
-                    {% for y in [50, 98, 146, 194, 242] %}
-                        <line class="grid" x1="50" y1="{{ y }}" x2="321" y2="{{ y }}"/>
-                    {% endfor %}
-                {% else %}
                     {% for y in [50, 88, 126, 164, 202, 240] %}
                         <line class="grid" x1="50" y1="{{ y }}" x2="321" y2="{{ y }}"/>
                     {% endfor %}
-                {% endif %}
-                <text class="axis date" data-week="6.11" data-month="1.11" data-year="III" x="50" y="276">6.11</text>
-                <text class="axis date" data-week="8.11" data-month="8.11" data-year="VI" x="133" y="276">8.11</text>
-                <text class="axis date" data-week="10.11" data-month="15.11" data-year="IX" x="214" y="276">10.11</text>
-                <text class="axis date" data-week="12.11" data-month="22.11" data-year="XII" x="286" y="276">12.11</text>
-                {% if pulse %}
-                    <line class="goal" data-series="goal" x1="50" y1="146" x2="321" y2="146"/>
-                    <polyline class="series pulse" data-series="pulse" points="50,183 95,154 140,173 185,126 230,193 276,164 321,145"/>
-                {% else %}
+                    <text class="axis date" data-week="6.11" data-month="1.11" data-year="III" x="50" y="276">6.11</text>
+                    <text class="axis date" data-week="8.11" data-month="8.11" data-year="VI" x="133" y="276">8.11</text>
+                    <text class="axis date" data-week="10.11" data-month="15.11" data-year="IX" x="214" y="276">10.11</text>
+                    <text class="axis date" data-week="12.11" data-month="22.11" data-year="XII" x="286" y="276">12.11</text>
                     <line class="goal" data-series="goal" x1="50" y1="126" x2="321" y2="126"/>
                     <line class="goal" data-series="goal" x1="50" y1="202" x2="321" y2="202"/>
                     <polyline class="series systolic" data-series="systolic" points="50,126 95,101 140,115 185,90 230,122 276,130 321,126"/>
                     <polyline class="series diastolic" data-series="diastolic" points="50,202 95,187 140,198 185,191 230,198 276,206 321,202"/>
-                {% endif %}
-            </svg>
-        </div>
-        <div class="legend">
-            <div class="series-toggles">
-                {% if pulse %}
-                    <button type="button" class="series-toggle" data-toggle="pulse" aria-pressed="true">
-                        <span class="tick pulse"></span>
-                        Tętno
-                    </button>
-                {% else %}
+                </svg>
+            </div>
+            <div class="legend">
+                <div class="series-toggles">
                     <button type="button" class="series-toggle" data-toggle="systolic" aria-pressed="true">
                         <span class="tick systolic"></span>
                         Skurczowe
@@ -64,22 +130,22 @@
                         <span class="tick diastolic"></span>
                         Rozkurczowe
                     </button>
-                {% endif %}
+                </div>
+                <p class="goals"><span></span>Cele</p>
             </div>
-            <p class="goals"><span></span>Cele</p>
-        </div>
-        <div class="period">
-            <span id="period-label">Okres</span>
-            <button type="button" class="period-button" aria-labelledby="period-label" aria-expanded="false" aria-controls="period-list">
-                <span data-period-current>Tydzień</span>
-                <img src="{{ app.request.basePath }}/images/mock/down.svg" width="20" height="20" alt="">
-            </button>
-            <ul id="period-list" class="period-list" hidden>
-                <li><button type="button" data-period="week">Tydzień</button></li>
-                <li><button type="button" data-period="month">Miesiąc</button></li>
-                <li><button type="button" data-period="year">Rok</button></li>
-            </ul>
-        </div>
+            <div class="period">
+                <span id="period-label">Okres</span>
+                <button type="button" class="period-button" aria-labelledby="period-label" aria-expanded="false" aria-controls="period-list">
+                    <span data-period-current>Tydzień</span>
+                    <img src="{{ app.request.basePath }}/images/mock/down.svg" width="20" height="20" alt="">
+                </button>
+                <ul id="period-list" class="period-list" hidden>
+                    <li><button type="button" data-period="week">Tydzień</button></li>
+                    <li><button type="button" data-period="month">Miesiąc</button></li>
+                    <li><button type="button" data-period="year">Rok</button></li>
+                </ul>
+            </div>
+        {% endif %}
         <div class="screen-actions chart-exit">
             <a class="button-secondary" href="{{ path('app_home') }}">Wyjdź</a>
         </div>

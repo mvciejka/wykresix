@@ -171,6 +171,66 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .diastolic, .tick.diastolic, .pulse, .tick.pulse { stroke: var(--teal); }
 .series.systolic { stroke: var(--primary); }
 .series.diastolic, .series.pulse { stroke: var(--teal); }
+.point { fill: var(--teal); }
+.point-value { fill: #19283f; font-size: 16px; font-weight: 600; }
+.chart-unit { margin: 0; padding: 14px 16px 0; color: var(--muted); font-size: 16px; }
+.chart-empty {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: #19283f;
+    font-size: 16px;
+}
+.shift-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.shift-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: #19283f;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.shift-button:hover { background: #f3f6ff; text-decoration: none; }
+.shift-button.is-disabled { background: #f6f8fc; color: var(--muted); }
+.point-left { transform: rotate(180deg); }
+.view-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.view-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: #19283f;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.view-button:hover { background: #f3f6ff; text-decoration: none; }
+.view-button.is-active, .view-button.is-active:hover { border-color: var(--primary); background: var(--primary); color: #fff; }
+.chart-range { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.chart-range label { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
+.chart-range input {
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: inherit;
+    font-size: 16px;
+}
+.chart-range button { grid-column: 1 / -1; }
 .chart-card.is-off-systolic [data-series="systolic"],
 .chart-card.is-off-diastolic [data-series="diastolic"],
 .chart-card.is-off-pulse [data-series="pulse"] { display: none; }
