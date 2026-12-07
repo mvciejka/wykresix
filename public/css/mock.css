@@ -126,7 +126,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
     color: inherit;
     font-size: 16px;
 }
-.value-box input, .reading-value input { flex: 1; width: auto; }
+.value-box input, .reading-value input { flex: 1; }
 .when-field input:focus, .value-box input:focus, .reading-value input:focus, .filters input:focus { outline: none; }
 .values { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .values-one { grid-template-columns: 1fr; }
