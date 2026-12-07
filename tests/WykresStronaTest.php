@@ -269,7 +269,7 @@ final class WykresStronaTest extends WebTestCase
         self::assertCount(2, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
     }
 
-    public function testReferencjaTetnaPozaZakresemPomiarowMiesciSieNaOsi(): void
+    public function testOsPozostajeWidocznaPoUkryciuWszystkichSerii(): void
     {
         $user = $this->createUser('wykres-referencja@example.com');
         self::getContainer()->get(EntityManagerInterface::class)->getConnection()->insert('pomiar_tetna', [
@@ -282,7 +282,8 @@ final class WykresStronaTest extends WebTestCase
         $crawler = $this->client->request('GET', '/pomiary/tetno/wykres?ref_pulse=130&ukryte=pulse');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#chart-plot[hidden]');
+        self::assertSelectorExists('#chart-plot:not([hidden]) svg .grid');
+        self::assertSelectorExists('[data-series="pulse"].is-hidden');
         self::assertSelectorExists('[data-no-visible-series]:not([hidden])');
         $y = (float) $crawler->filter('line[data-reference="75"]')->attr('y1');
         self::assertGreaterThanOrEqual(62, $y);

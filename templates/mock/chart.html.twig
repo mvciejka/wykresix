@@ -31,7 +31,7 @@
         {% elseif wykres.pusty %}
             <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
         {% else %}
-            <div class="chart-card" id="chart-plot"{% if wszystkieUkryte %} hidden{% endif %}>
+            <div class="chart-card" id="chart-plot">
                 <p class="chart-unit">{{ pulse ? 'uderzenia/min' : 'mmHg' }}</p>
                 <svg viewBox="0 0 342 300" aria-labelledby="chart-title">
                     <title id="chart-title">{{ pulse ? 'Zapisane pomiary tętna' : 'Zapisane pomiary ciśnienia' }}</title>

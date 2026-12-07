@@ -41,8 +41,7 @@ seriesToggles.forEach((button) => {
         series.classList.toggle('is-hidden', !on);
 
         const hidden = seriesToggles.filter((toggle) => toggle.getAttribute('aria-pressed') === 'false');
-        chart.hidden = hidden.length === seriesToggles.length;
-        noVisibleSeries.hidden = !chart.hidden;
+        noVisibleSeries.hidden = hidden.length !== seriesToggles.length;
 
         const hiddenSeries = hidden.map((toggle) => toggle.dataset.toggle).join(',');
         const currentUrl = updateSeriesParam(new URL(window.location.href), hiddenSeries);
