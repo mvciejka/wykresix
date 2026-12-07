@@ -166,7 +166,7 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .chart-card svg { display: block; width: 100%; height: auto; }
 .axis { fill: var(--muted); font-size: 12px; }
 .grid { stroke: #e6edf5; stroke-width: 1; }
-.goal { stroke: #b7c3d6; stroke-width: 1.2; stroke-dasharray: 4 4; }
+.reference-line { stroke-width: 1.5; stroke-dasharray: 5 4; }
 .series { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .systolic, .tick.systolic { stroke: var(--primary); }
 .diastolic, .tick.diastolic, .pulse, .tick.pulse { stroke: var(--teal); }
@@ -238,6 +238,8 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     font-size: 16px;
 }
 .chart-range button { grid-column: 1 / -1; }
+.chart-reference { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 14px; }
+.chart-reference legend { padding: 0 4px; font-weight: 600; }
 .series-toggles { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
 .series-toggle {
     display: flex;

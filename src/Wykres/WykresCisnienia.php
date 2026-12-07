@@ -6,8 +6,12 @@ use App\Entity\PomiarCisnienia;
 
 final class WykresCisnienia
 {
-    /** @param PomiarCisnienia[] $pomiary Chronologicznie, od najstarszego. */
-    public static function zPomiarow(array $pomiary, ?string $widok = null): array
+    /**
+     * @param PomiarCisnienia[] $pomiary Chronologicznie, od najstarszego.
+     * @param list<int> $referencje
+     * @return array{systolic: WykresSerii, diastolic: WykresSerii}
+     */
+    public static function zPomiarow(array $pomiary, ?string $widok = null, array $referencje = []): array
     {
         $skurczowe = [];
         $rozkurczowe = [];
@@ -24,8 +28,8 @@ final class WykresCisnienia
         }
 
         return [
-            'systolic' => WykresSerii::zWartosci($skurczowe, $widok, array_column($rozkurczowe, 'wartosc')),
-            'diastolic' => WykresSerii::zWartosci($rozkurczowe, $widok, array_column($skurczowe, 'wartosc')),
+            'systolic' => WykresSerii::zWartosci($skurczowe, $widok, [...array_column($rozkurczowe, 'wartosc'), ...$referencje]),
+            'diastolic' => WykresSerii::zWartosci($rozkurczowe, $widok, [...array_column($skurczowe, 'wartosc'), ...$referencje]),
         ];
     }
 }

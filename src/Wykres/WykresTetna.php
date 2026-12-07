@@ -8,8 +8,9 @@ final class WykresTetna
 {
     /**
      * @param PomiarTetna[] $pomiary
+     * @param list<int> $referencje
      */
-    public static function zPomiarow(array $pomiary, ?string $widok = null): WykresSerii
+    public static function zPomiarow(array $pomiary, ?string $widok = null, array $referencje = []): WykresSerii
     {
         $pomiary = array_values(array_filter(
             $pomiary,
@@ -20,12 +21,13 @@ final class WykresTetna
 
             return $porownanie !== 0 ? $porownanie : ($lewy->getId() <=> $prawy->getId());
         });
+
         return WykresSerii::zWartosci(array_map(
             static fn (PomiarTetna $pomiar): array => [
                 'wartosc' => $pomiar->getTetno(),
                 'czas' => $pomiar->getDataPomiaru(),
             ],
             $pomiary,
-        ), $widok);
+        ), $widok, $referencje);
     }
 }

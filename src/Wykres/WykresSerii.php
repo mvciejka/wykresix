@@ -19,6 +19,8 @@ final class WykresSerii
         public readonly array $podzialka,
         public readonly string $linia,
         public readonly string $opis,
+        private readonly int $skalaOd = 0,
+        private readonly int $skalaDo = 1,
     ) {
     }
 
@@ -104,7 +106,14 @@ final class WykresSerii
             $podzialka,
             $liczba > 1 ? implode(' ', $wspolrzedne) : '',
             implode('; ', $opisy),
+            $skalaOd,
+            $skalaDo,
         );
+    }
+
+    public function pozycjaY(int $wartosc): string
+    {
+        return self::liczba(self::y($wartosc, $this->skalaOd, $this->skalaDo));
     }
 
     private static function tryb(?string $widok, int $od, int $do, int $liczba): string

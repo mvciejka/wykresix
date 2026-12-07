@@ -36,7 +36,6 @@ final class MockController extends AbstractController
     ): Response {
         $parametry = ['kind' => $kind];
         $repozytorium = $kind === 'tetno' ? $pomiaryTetna : $pomiaryCisnienia;
-        // TODO: porównanie wyników pomiarów z wartościami referencyjnymi.
         // TODO: legenda rozróżniająca serie danych.
         // TODO: aktualizacja wykresu po zmianie wyświetlanych serii lub zastosowaniu filtrów.
         $widok = WidokWykresu::rozpoznaj($request->query->get('widok'), $kind === 'cisnienie');
@@ -60,9 +59,28 @@ final class MockController extends AbstractController
         $parametry['naprzodOd'] = $naprzodZakres?->odPole;
         $parametry['naprzodDo'] = $naprzodZakres?->doPole;
         $pomiary = $zakres->poprawny() ? $repozytorium->findWZakresie($zakres->od, $zakres->do) : [];
+        $serie = $kind === 'tetno' ? ['pulse'] : ['systolic', 'diastolic'];
+        $referencje = [];
+        $bladReferencji = false;
+        $query = $request->query->all();
+        foreach ($serie as $id) {
+            $tekst = $query['ref_'.$id] ?? '';
+            if ($tekst === '') {
+                continue;
+            }
+
+            $wartosc = filter_var($tekst, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 999]]);
+            if ($wartosc === false) {
+                $bladReferencji = true;
+                continue;
+            }
+            $referencje[$id] = $wartosc;
+        }
+        $parametry['referencje'] = $referencje;
+        $parametry['bladReferencji'] = $bladReferencji;
         $parametry['serie'] = $kind === 'tetno'
-            ? ['pulse' => WykresTetna::zPomiarow($pomiary, $widok)]
-            : WykresCisnienia::zPomiarow($pomiary, $widok);
+            ? ['pulse' => WykresTetna::zPomiarow($pomiary, $widok, array_values($referencje))]
+            : WykresCisnienia::zPomiarow($pomiary, $widok, array_values($referencje));
 
         return $this->render('mock/chart.html.twig', $parametry);
     }

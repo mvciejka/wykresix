@@ -44,6 +44,12 @@
                     {% endfor %}
                     {% for id, seria in serie %}
                         <g data-series="{{ id }}" aria-label="{{ etykiety[id] }}">
+                            {% if referencje[id] is defined %}
+                                {% set y = seria.pozycjaY(referencje[id]) %}
+                                <line class="reference-line {{ id }}" x1="64" x2="326" y1="{{ y }}" y2="{{ y }}" data-reference="{{ referencje[id] }}">
+                                    <title>Wartość referencyjna — {{ etykiety[id] }}: {{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</title>
+                                </line>
+                            {% endif %}
                             {% if seria.linia %}
                                 <polyline class="series {{ id }}" points="{{ seria.linia }}"/>
                             {% endif %}
@@ -113,6 +119,27 @@
                 <input type="date" name="do" value="{{ zakres.doPole }}" autocomplete="off">
             </label>
             <button type="submit">Pokaż zakres</button>
+        </form>
+        <form class="chart-range" method="get" action="{{ path('app_mock_chart', {kind: kind}) }}">
+            <fieldset class="chart-reference">
+                <legend>Wartości referencyjne</legend>
+                {% if widok %}
+                    <input type="hidden" name="widok" value="{{ widok }}">
+                    <input type="hidden" name="dzien" value="{{ dzien }}">
+                {% else %}
+                    <input type="hidden" name="od" value="{{ zakres.odPole }}">
+                    <input type="hidden" name="do" value="{{ zakres.doPole }}">
+                {% endif %}
+                {% for id in serie|keys %}
+                    <label>{{ etykiety[id] }} ({{ pulse ? 'uderzenia/min' : 'mmHg' }})
+                        <input type="number" name="ref_{{ id }}" min="1" max="999" step="1" value="{{ referencje[id]|default('') }}">
+                    </label>
+                {% endfor %}
+                {% if bladReferencji %}
+                    <p class="chart-empty" role="alert">Podaj całkowite wartości referencyjne od 1 do 999.</p>
+                {% endif %}
+                <button type="submit">Zastosuj wartości referencyjne</button>
+            </fieldset>
         </form>
         <div class="screen-actions chart-exit">
             <a class="button-secondary" href="{{ path('app_home') }}">Wyjdź</a>
