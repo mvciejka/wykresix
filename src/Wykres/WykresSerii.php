@@ -31,7 +31,7 @@ final class WykresSerii
     public static function zWartosci(array $pomiary, ?string $widok = null, array $dodatkoweWartosciSkali = []): self
     {
         if ($pomiary === []) {
-            return new self(true, [], [], '', '');
+            return self::pustaRamka($dodatkoweWartosciSkali);
         }
 
         $wartosci = array_column($pomiary, 'wartosc');
@@ -114,6 +114,28 @@ final class WykresSerii
     public function pozycjaY(int $wartosc): string
     {
         return self::liczba(self::y($wartosc, $this->skalaOd, $this->skalaDo));
+    }
+
+    /**
+     * @param list<int> $dodatkoweWartosciSkali
+     */
+    private static function pustaRamka(array $dodatkoweWartosciSkali): self
+    {
+        $wartosci = $dodatkoweWartosciSkali !== [] ? $dodatkoweWartosciSkali : [60, 140];
+        $dol = max(0, min($wartosci) - 40);
+        $gora = max($wartosci) + 40;
+        [$skalaOd, $skalaDo, $krok] = self::skala([$dol, $gora], 4);
+        $podzialka = [];
+        for ($kreska = $skalaOd; $kreska <= $skalaDo; $kreska += $krok) {
+            $yLinii = self::y($kreska, $skalaOd, $skalaDo);
+            $podzialka[] = [
+                'y' => self::liczba($yLinii),
+                'yTekst' => self::liczba($yLinii + 4),
+                'etykieta' => (string) $kreska,
+            ];
+        }
+
+        return new self(true, [], $podzialka, '', '', $skalaOd, $skalaDo);
     }
 
     private static function tryb(?string $widok, int $od, int $do, int $liczba): string
