@@ -1,13 +1,3 @@
-document.querySelectorAll('[data-mock-edit]').forEach((form) => {
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const status = form.querySelector('[data-mock-status]');
-        if (!status) return;
-        status.hidden = false;
-        status.textContent = 'Zmiany widać tylko na tym ekranie. Nic nie zostało zapisane.';
-    });
-});
-
 const chart = document.querySelector('.chart-card');
 document.querySelectorAll('[data-toggle]').forEach((button) => {
     button.addEventListener('click', () => {

@@ -1,73 +1,234 @@
 {% extends 'mock/layout.html.twig' %}
+
 {% set pulse = kind == 'tetno' %}
-{% block title %}{{ pulse ? 'Edycja tętna' : 'Edycja ciśnienia' }} — Wykresix{% endblock %}
+
+{% block title %}
+    {{ pulse ? 'Historia tętna' : 'Historia ciśnienia' }} — Wykresix
+{% endblock %}
+
 {% block body %}
+
     <header class="screen-head">
+
         {% include 'mock/_back.html.twig' %}
-        <h1>{{ pulse ? 'Edycja tętna' : 'Edycja ciśnienia' }}</h1>
+
+        <h1>
+            {{ pulse ? 'Historia tętna' : 'Historia ciśnienia' }}
+        </h1>
+
     </header>
-    <form class="screen-body" data-mock-edit>
+
+    <section class="screen-body">
+
         <div class="history-tools">
+
             <h2>Historia pomiarów</h2>
-            <button type="button" class="icon-button" data-open-filters aria-haspopup="dialog" aria-controls="filters">
-                <img src="{{ app.request.basePath }}/images/mock/filter.svg" width="24" height="24" alt="">
-                <span class="sr-only">Filtruj pomiary</span>
+
+            <button type="button"
+                    class="icon-button"
+                    data-open-filters
+                    aria-haspopup="dialog"
+                    aria-controls="filters">
+
+                <img src="{{ app.request.basePath }}/images/mock/filter.svg"
+                     width="24"
+                     height="24"
+                     alt="">
+
+                <span class="sr-only">
+                    Filtruj pomiary
+                </span>
+
             </button>
+
         </div>
-        <p class="filter-summary" data-filter-summary hidden></p>
-        <p class="mock-status" data-mock-status role="status" hidden></p>
+
+        <p class="filter-summary"
+           data-filter-summary
+           hidden>
+        </p>
+
         <ul class="history">
-            {% if pulse %}
-                {% for row in [
-                    {day: '12.11', time: '10:00', value: 72},
-                    {day: '11.11', time: '09:00', value: 68},
-                    {day: '10.11', time: '18:30', value: 75}
-                ] %}
-                    <li class="reading" data-day="{{ row.day }}" data-value="{{ row.value }}">
-                        <p>{{ row.day }} · {{ row.time }}</p>
-                        <label class="reading-value">
-                            <span class="sr-only">Wartość z {{ row.day }}</span>
-                            <input value="{{ row.value }}" inputmode="numeric" autocomplete="off">
+
+            {% for row in measurements %}
+
+                <li class="reading"
+                    data-day="{{ row.dataPomiaru|date('d.m') }}"
+                    data-value="{{ pulse ? row.tetno : row.cisnienieSkurczowe }}">
+
+                    <p>
+                        {{ row.dataPomiaru|date('d.m.Y') }}
+                        ·
+                        {{ row.dataPomiaru|date('H:i') }}
+                    </p>
+
+                    <div class="reading-value">
+
+                        {% if pulse %}
+
+                            <strong class="reading-number">
+                                {{ row.tetno }}
+                            </strong>
+
                             <small>uderzenia/min</small>
-                        </label>
-                    </li>
-                {% endfor %}
-            {% else %}
-                {% for row in [
-                    {day: '12.11', time: '10:00', systolic: 120, diastolic: 80},
-                    {day: '11.11', time: '09:00', systolic: 118, diastolic: 78},
-                    {day: '10.11', time: '18:30', systolic: 122, diastolic: 82}
-                ] %}
-                    <li class="reading" data-day="{{ row.day }}" data-value="{{ row.systolic }}">
-                        <p>{{ row.day }} · {{ row.time }}</p>
-                        <label class="reading-value">
-                            <span class="sr-only">Wartość z {{ row.day }}</span>
-                            <input value="{{ row.systolic }} / {{ row.diastolic }}" autocomplete="off">
+
+                        {% else %}
+
+                            <strong class="reading-number">
+                                {{ row.cisnienieSkurczowe }}
+                                /
+                                {{ row.cisnienieRozkurczowe }}
+                            </strong>
+
                             <small>mmHg</small>
-                        </label>
-                    </li>
-                {% endfor %}
-            {% endif %}
+
+                        {% endif %}
+
+                    </div>
+
+                </li>
+
+            {% endfor %}
+
         </ul>
-        <p class="empty-history" data-empty-history hidden>Brak pomiarów dla wybranych filtrów.</p>
+
+        <p class="empty-history"
+           data-empty-history
+           {% if measurements is not empty %}hidden{% endif %}>
+
+            {% if measurements is empty %}
+
+                Nie dodano jeszcze żadnego pomiaru.
+
+            {% else %}
+
+                Brak pomiarów dla wybranych filtrów.
+
+            {% endif %}
+
+        </p>
+
         <div class="screen-actions">
-            <button type="submit">Zapisz</button>
-            <a class="button-secondary" href="{{ path('app_home') }}">Anuluj</a>
+
+            <a class="button-primary"
+               href="{{ path('app_mock_add', {
+                   kind: kind
+               }) }}">
+
+                Dodaj pomiar
+
+            </a>
+
+            <a class="button-secondary"
+               href="{{ path('app_mock_chart', {
+                   kind: kind
+               }) }}">
+
+                Zobacz wykres
+
+            </a>
+
+            <a class="button-secondary"
+               href="{{ path('app_home') }}">
+
+                Wróć
+
+            </a>
+
         </div>
-    </form>
+
+    </section>
+
     <dialog id="filters" class="filters">
+
         <form method="dialog" data-filters>
+
             <h2>Filtry pomiarów</h2>
-            <p>Wybierz zakres dat i wartości.</p>
+
+            <p>
+                Wybierz zakres dat i wartości.
+            </p>
+
             <div class="filter-grid">
-                <label>Data od<input name="from" value="01.11" inputmode="numeric" autocomplete="off"></label>
-                <label>Data do<input name="to" value="12.11" inputmode="numeric" autocomplete="off"></label>
-                <label>Wartość od<input name="min" value="{{ pulse ? 40 : 60 }}" inputmode="numeric" autocomplete="off"></label>
-                <label>Wartość do<input name="max" value="{{ pulse ? 120 : 160 }}" inputmode="numeric" autocomplete="off"></label>
+
+                <label>
+
+                    Data od
+
+                    <input name="from"
+                           placeholder="DD.MM"
+                           inputmode="numeric"
+                           autocomplete="off">
+
+                </label>
+
+                <label>
+
+                    Data do
+
+                    <input name="to"
+                           placeholder="DD.MM"
+                           inputmode="numeric"
+                           autocomplete="off">
+
+                </label>
+
+                <label>
+
+                    {{ pulse ? 'Tętno od' : 'Skurczowe od' }}
+
+                    <input type="number"
+                           name="min"
+                           placeholder="{{ pulse ? 40 : 60 }}"
+                           inputmode="numeric"
+                           autocomplete="off">
+
+                </label>
+
+                <label>
+
+                    {{ pulse ? 'Tętno do' : 'Skurczowe do' }}
+
+                    <input type="number"
+                           name="max"
+                           placeholder="{{ pulse ? 120 : 160 }}"
+                           inputmode="numeric"
+                           autocomplete="off">
+
+                </label>
+
             </div>
-            <p class="filter-error" data-filter-error role="alert" hidden></p>
-            <button type="submit" value="apply">Zastosuj filtry</button>
-            <button type="submit" class="text-button" value="clear">Wyczyść filtry</button>
+
+            <p class="filter-error"
+               data-filter-error
+               role="alert"
+               hidden>
+            </p>
+
+            <button type="submit" value="apply">
+
+                Zastosuj filtry
+
+            </button>
+
+            <button type="submit"
+                    class="text-button"
+                    value="clear">
+
+                Wyczyść filtry
+
+            </button>
+
+            <button type="button"
+                    class="text-button"
+                    onclick="this.closest('dialog').close()">
+
+                Anuluj
+
+            </button>
+
         </form>
+
     </dialog>
+
 {% endblock %}

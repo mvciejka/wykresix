@@ -402,11 +402,38 @@ final class MockController extends AbstractController
         requirements: ['kind' => 'cisnienie|tetno'],
         methods: ['GET']
     )]
-    public function edit(string $kind): Response
-    {
+    public function edit(
+        string $kind,
+        EntityManagerInterface $em
+    ): Response {
+        $user = $this->getUser();
+
+        if (!$user instanceof Uzytkownik) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $repository = $em->getRepository(
+            $kind === 'tetno'
+                ? PomiarTetna::class
+                : PomiarCisnienia::class
+        );
+
+        $measurements = $repository->findBy(
+            [
+                'uzytkownik_id' => $user->getId()
+            ],
+            [
+                'data_pomiaru' => 'DESC',
+                'id' => 'DESC'
+            ]
+        );
+
         return $this->render(
             'mock/edit.html.twig',
-            ['kind' => $kind]
+            [
+                'kind' => $kind,
+                'measurements' => $measurements
+            ]
         );
     }
 }
