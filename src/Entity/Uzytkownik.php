@@ -27,6 +27,7 @@ class Uzytkownik implements UserInterface, PasswordAuthenticatedUserInterface
     #[Assert\Length(max: 255, maxMessage: 'Nazwisko może mieć najwyżej 255 znaków.')]
     private ?string $nazwisko = null;
 
+    // Nullable only for accounts created before e-mail authentication was introduced.
     #[ORM\Column(length: 254, unique: true, nullable: true)]
     #[Assert\NotBlank(message: 'Podaj adres e-mail.')]
     #[Assert\Email(message: 'Podaj poprawny adres e-mail.')]
@@ -170,9 +171,4 @@ class Uzytkownik implements UserInterface, PasswordAuthenticatedUserInterface
 
         return $this;
     }
-    #[ORM\Column(type: 'json', nullable: true)]
-    private ?array $measurementGoals = null;
-
-    public function getMeasurementGoals(): array { return $this->measurementGoals ?? []; }
-    public function setMeasurementGoals(array $goals): void { $this->measurementGoals = $goals; }
 }
