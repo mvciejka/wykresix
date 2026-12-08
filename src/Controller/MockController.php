@@ -39,9 +39,18 @@ final class MockController extends AbstractController
     ];
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function home(#[CurrentUser] Uzytkownik $user, PomiarTetnaRepository $measurements): Response
-    {
-        return $this->render('mock/home.html.twig', ['pulseCount' => $measurements->count(['uzytkownik_id' => $user->getId()])]);
+    public function home(
+        #[CurrentUser] Uzytkownik $user,
+        PomiarTetnaRepository $measurements
+    ): Response {
+        return $this->render(
+            'mock/home.html.twig',
+            [
+                'pulseCount' => $measurements->count([
+                    'uzytkownik_id' => $user->getId()
+                ])
+            ]
+        );
     }
 
     #[Route('/pomiary/{kind}/dodaj', name: 'app_mock_add', requirements: ['kind' => 'cisnienie|tetno'], methods: ['GET', 'POST'])]
@@ -67,6 +76,7 @@ final class MockController extends AbstractController
     public function chart(
         string $kind,
         Request $request,
+        #[CurrentUser] Uzytkownik $user,
         PomiarTetnaRepository $pomiaryTetna,
         PomiarCisnieniaRepository $pomiaryCisnienia,
     ): Response {
@@ -99,63 +109,97 @@ final class MockController extends AbstractController
             $profil = self::DOMYSLNY_PROFIL;
         }
 
-        $referencje = self::PROFILE_REFERENCYJNE[$profil][$kind];
-        $serie = array_keys($referencje);
-        $parametry['profile'] = self::PROFILE_REFERENCYJNE;
-        $parametry['profil'] = $profil;
-        $parametry['domyslnyProfil'] = self::DOMYSLNY_PROFIL;
-        $ukryte = is_string($query['ukryte'] ?? null) ? explode(',', $query['ukryte']) : [];
-        $parametry['ukryte'] = array_values(array_intersect($serie, $ukryte));
-        $parametry['referencje'] = $referencje;
-        $parametry['serie'] = $kind === 'tetno'
-            ? ['pulse' => WykresTetna::zPomiarow($pomiary, $widok, array_values($referencje))]
-            : WykresCisnienia::zPomiarow($pomiary, $widok, array_values($referencje));
+    private function parsePulse(
+        Request $request
+    ): array {
 
-        return $this->render('mock/chart.html.twig', $parametry);
-    }
+        $valueRaw = trim(
+            $request->request->getString('pulse')
+        );
 
-    #[Route('/pomiary/{kind}/edycja', name: 'app_mock_edit', requirements: ['kind' => 'cisnienie|tetno'], methods: ['GET', 'POST'])]
-    public function edit(string $kind, Request $request, #[CurrentUser] Uzytkownik $user, PomiarTetnaRepository $measurements, EntityManagerInterface $em): Response
-    {
-        if ($kind === 'tetno' && $request->isMethod('POST')) {
-            $id = (int) $request->request->get('id');
-            $action = (string) $request->request->get('action');
-            if (!in_array($action, ['update', 'delete'], true) || !$this->isCsrfTokenValid('pulse_'.$action.'_'.$id, (string) $request->request->get('_token'))) {
-                throw $this->createAccessDeniedException('Nieprawidłowy token formularza.');
+        $dateRaw = trim(
+            $request->request->getString('measured_at')
+        );
+
+        if ($dateRaw === '') {
+
+            $date = trim(
+                $request->request->getString(
+                    'measured_date'
+                )
+            );
+
+            $time = trim(
+                $request->request->getString(
+                    'measured_time'
+                )
+            );
+
+            if ($date === '') {
+
+                $date = trim(
+                    $request->request->getString('date')
+                );
             }
-            $measurement = $measurements->findOneBy(['id' => $id, 'uzytkownik_id' => $user->getId()]);
-            if (!$measurement) throw $this->createNotFoundException();
-            if ($action === 'delete') {
-                $em->remove($measurement);
-                $em->flush();
-                $this->addFlash('success', 'Pomiar został usunięty.');
-            } else {
-                [$value, $date, $errors] = $this->parsePulse($request);
-                if ($errors) return $this->render('mock/edit.html.twig', ['kind' => $kind, 'measurements' => $measurements->findBy(['uzytkownik_id' => $user->getId()], ['data_pomiaru' => 'DESC']), 'errors' => $errors, 'invalidId' => $id]);
-                $measurement->setTetno($value)->setDataPomiaru($date);
-                $em->flush();
-                $this->addFlash('success', 'Pomiar został zaktualizowany.');
+
+            if ($time === '') {
+
+                $time = trim(
+                    $request->request->getString('time')
+                );
             }
-            return $this->redirectToRoute('app_mock_edit', ['kind' => 'tetno']);
+
+            $dateRaw = $date . 'T' . $time;
         }
-        return $this->render('mock/edit.html.twig', ['kind' => $kind, 'measurements' => $kind === 'tetno' ? $measurements->findBy(['uzytkownik_id' => $user->getId()], ['data_pomiaru' => 'DESC']) : []]);
-    }
 
-    private function parsePulse(Request $request): array
-    {
-        $valueRaw = trim((string) $request->request->get('pulse'));
-        $dateRaw = trim((string) $request->request->get('measured_at'));
-        if ($dateRaw === '') $dateRaw = trim((string) $request->request->get('measured_date')).'T'.trim((string) $request->request->get('measured_time'));
         $errors = [];
-        $value = filter_var($valueRaw, FILTER_VALIDATE_INT);
-        if ($value === false || $value < 30 || $value > 250) $errors[] = 'Tętno musi być liczbą całkowitą od 30 do 250 uderzeń/min.';
-        $date = \DateTime::createFromFormat('!Y-m-d\\TH:i', $dateRaw);
-        $dateErrors = \DateTime::getLastErrors();
-        if (!$date || ($dateErrors && ($dateErrors['warning_count'] || $dateErrors['error_count'])) || $date->format('Y-m-d\\TH:i') !== $dateRaw) {
-            $errors[] = 'Podaj prawidłową datę i godzinę pomiaru.';
-        } elseif ($date > new \DateTime()) {
-            $errors[] = 'Data i godzina pomiaru nie mogą przypadać w przyszłości.';
+
+        $value = filter_var(
+            $valueRaw,
+            FILTER_VALIDATE_INT
+        );
+
+        if (
+            $value === false ||
+            $value < 30 ||
+            $value > 250
+        ) {
+            $errors[] =
+                'Tętno musi być liczbą całkowitą od 30 do 250 uderzeń/min.';
         }
-        return [$value === false ? null : $value, $date ?: new \DateTime(), $errors];
+
+        $date = \DateTime::createFromFormat(
+            '!Y-m-d\TH:i',
+            $dateRaw
+        );
+
+        $dateErrors = \DateTime::getLastErrors();
+
+        if (
+            !$date ||
+            (
+                $dateErrors &&
+                (
+                    $dateErrors['warning_count'] ||
+                    $dateErrors['error_count']
+                )
+            ) ||
+            $date->format('Y-m-d\TH:i') !== $dateRaw
+        ) {
+
+            $errors[] =
+                'Podaj prawidłową datę i godzinę pomiaru.';
+
+        } elseif ($date > new \DateTime()) {
+
+            $errors[] =
+                'Data i godzina pomiaru nie mogą przypadać w przyszłości.';
+        }
+
+        return [
+            $value === false ? null : $value,
+            $date ?: new \DateTime(),
+            $errors
+        ];
     }
 }
