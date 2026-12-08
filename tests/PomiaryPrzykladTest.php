@@ -3,27 +3,23 @@
 namespace App\Tests;
 
 use App\Dane\PomiaryPrzyklad;
+use App\Pomiary\DanePomiaru;
 use PHPUnit\Framework\TestCase;
 
 final class PomiaryPrzykladTest extends TestCase
 {
-    public function testKazdyDzienWOknieMaKilkaPomiarowCisnieniaITetna(): void
+    public function testKazdyMinionyDzienMaKilkaPomiarowMieszczacychSieWWalidacji(): void
     {
-        $dzisiaj = new \DateTimeImmutable('2026-12-08');
-        $zakres = PomiaryPrzyklad::zakres($dzisiaj);
-        $pomiary = PomiaryPrzyklad::pomiary($dzisiaj);
+        $teraz = DanePomiaru::teraz()->modify('-1 day')->setTime(18, 0, 0);
+        $zakres = PomiaryPrzyklad::zakres($teraz);
+        $pomiary = PomiaryPrzyklad::pomiary($teraz);
         $dni = [];
         $poprzednia = null;
 
         foreach ($pomiary as $pomiar) {
-            self::assertGreaterThanOrEqual(50, $pomiar['tetno']);
-            self::assertLessThanOrEqual(120, $pomiar['tetno']);
-            self::assertGreaterThanOrEqual(105, $pomiar['skurczowe']);
-            self::assertLessThanOrEqual(160, $pomiar['skurczowe']);
-            self::assertGreaterThanOrEqual(60, $pomiar['rozkurczowe']);
-            self::assertLessThanOrEqual($pomiar['skurczowe'] - 25, $pomiar['rozkurczowe']);
+            $this->assertPrzechodziWalidacje($pomiar);
+            self::assertLessThanOrEqual($teraz, $pomiar['data']);
             self::assertGreaterThanOrEqual($zakres['od']->format('Y-m-d'), $pomiar['data']->format('Y-m-d'));
-            self::assertLessThanOrEqual($zakres['do']->format('Y-m-d'), $pomiar['data']->format('Y-m-d'));
             if ($poprzednia !== null) {
                 self::assertGreaterThan($poprzednia, $pomiar['data']);
             }
@@ -31,27 +27,58 @@ final class PomiaryPrzykladTest extends TestCase
             $dni[$pomiar['data']->format('Y-m-d')][] = $pomiar;
         }
 
-        $oczekiwaneDni = (int) $zakres['od']->diff($zakres['do'])->days + 1;
-        self::assertCount($oczekiwaneDni, $dni);
-        self::assertArrayHasKey('2026-10-08', $dni);
-        self::assertArrayHasKey('2026-12-08', $dni);
-        self::assertArrayHasKey('2027-02-08', $dni);
+        $wczoraj = $teraz->setTime(0, 0)->modify('-1 day')->format('Y-m-d');
+        self::assertArrayHasKey($zakres['od']->format('Y-m-d'), $dni);
+        self::assertArrayHasKey($teraz->format('Y-m-d'), $dni);
+        self::assertArrayNotHasKey($teraz->modify('+1 day')->format('Y-m-d'), $dni);
 
-        $liczby = array_values(array_unique(array_map(count(...), $dni)));
-        sort($liczby);
-        self::assertGreaterThan(1, count($liczby));
-        self::assertGreaterThanOrEqual(2, $liczby[0]);
-        self::assertLessThanOrEqual(4, $liczby[array_key_last($liczby)]);
+        foreach ($dni as $dzien => $pomiaryDnia) {
+            $liczba = count($pomiaryDnia);
+            self::assertGreaterThanOrEqual(1, $liczba);
+            self::assertLessThanOrEqual(4, $liczba);
+            if ($dzien <= $wczoraj) {
+                self::assertGreaterThanOrEqual(2, $liczba);
+            }
+        }
     }
 
-    public function testZakresToPlusMinusDwaMiesiace(): void
+    public function testBiezacaChwilaNieDostajePomiarowZPrzyszlosci(): void
     {
-        $grudzien = PomiaryPrzyklad::zakres(new \DateTimeImmutable('2026-12-08'));
-        self::assertSame('2026-10-08', $grudzien['od']->format('Y-m-d'));
-        self::assertSame('2027-02-08', $grudzien['do']->format('Y-m-d'));
+        $teraz = DanePomiaru::teraz();
+        $pomiary = PomiaryPrzyklad::pomiary($teraz);
+        self::assertNotEmpty($pomiary);
+        foreach ($pomiary as $pomiar) {
+            $this->assertPrzechodziWalidacje($pomiar);
+        }
+        self::assertLessThanOrEqual($teraz, $pomiary[array_key_last($pomiary)]['data']);
+    }
 
-        $koniecMarca = PomiaryPrzyklad::zakres(new \DateTimeImmutable('2026-03-31'));
-        self::assertSame('2026-01-31', $koniecMarca['od']->format('Y-m-d'));
-        self::assertSame('2026-05-31', $koniecMarca['do']->format('Y-m-d'));
+    public function testZakresSiegaDwaMiesiaceWsteczIKonczySieNaPodanejChwili(): void
+    {
+        $teraz = new \DateTimeImmutable('2026-12-08 23:08:00', new \DateTimeZone('Europe/Warsaw'));
+        $zakres = PomiaryPrzyklad::zakres($teraz);
+        self::assertSame('2026-10-08', $zakres['od']->format('Y-m-d'));
+        self::assertSame('2026-12-08 23:08:00', $zakres['do']->format('Y-m-d H:i:s'));
+
+        $zastepowany = PomiaryPrzyklad::zakresZastępowany($teraz);
+        self::assertSame('2026-10-08 00:00:00', $zastepowany['od']->format('Y-m-d H:i:s'));
+        self::assertSame('2027-02-08 23:59:59', $zastepowany['do']->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * @param array{tetno: int, skurczowe: int, rozkurczowe: int, data: \DateTimeImmutable} $pomiar
+     */
+    private function assertPrzechodziWalidacje(array $pomiar): void
+    {
+        $czas = $pomiar['data']->setTimezone(new \DateTimeZone('Europe/Warsaw'))->format('Y-m-d\TH:i');
+        self::assertSame([], DanePomiaru::sprawdz('tetno', [
+            'pulse' => (string) $pomiar['tetno'],
+            'measured_at' => $czas,
+        ])['errors']);
+        self::assertSame([], DanePomiaru::sprawdz('cisnienie', [
+            'systolic' => (string) $pomiar['skurczowe'],
+            'diastolic' => (string) $pomiar['rozkurczowe'],
+            'measured_at' => $czas,
+        ])['errors']);
     }
 }

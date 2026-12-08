@@ -7,31 +7,57 @@ final class PomiaryPrzyklad
     public const EMAIL = 'test@test.pl';
     public const HASLO = '123123123';
 
+    private const STREFA = 'Europe/Warsaw';
+
     /**
+     * Od dwóch miesięcy wstecz do podanej chwili. Aplikacja nie przyjmuje pomiarów z przyszłości.
+     *
      * @return array{od: \DateTimeImmutable, do: \DateTimeImmutable}
      */
-    public static function zakres(\DateTimeImmutable $dzisiaj): array
+    public static function zakres(\DateTimeImmutable $teraz): array
     {
-        $dzisiaj = $dzisiaj->setTime(0, 0);
+        $teraz = self::wStrefie($teraz);
+        $poczatekDzisiaj = $teraz->setTime(0, 0);
 
         return [
-            'od' => $dzisiaj->modify('-2 months'),
-            'do' => $dzisiaj->modify('+2 months'),
+            'od' => $poczatekDzisiaj->modify('-2 months'),
+            'do' => $teraz,
         ];
     }
 
     /**
-     * Po kilka pomiarów na każdy dzień, od dwóch miesięcy przed dniem dzisiejszym
-     * do dwóch miesięcy po nim. Każdy wpis zawiera tętno i ciśnienie.
+     * Okno kasowane przed zapisem. Sięga dwa miesiące do przodu, żeby zniknęły
+     * wcześniejsze przykładowe pomiary z datą późniejszą niż teraz.
+     *
+     * @return array{od: \DateTimeImmutable, do: \DateTimeImmutable}
+     */
+    public static function zakresZastępowany(\DateTimeImmutable $teraz): array
+    {
+        $zakres = self::zakres($teraz);
+
+        return [
+            'od' => $zakres['od'],
+            'do' => $zakres['od']->modify('+4 months')->setTime(23, 59, 59),
+        ];
+    }
+
+    /**
+     * Po kilka pomiarów na każdy dzień z ostatnich dwóch miesięcy.
+     * Każdy wpis zawiera tętno i ciśnienie, a czas nie wyprzedza $teraz.
      *
      * @return list<array{tetno: int, skurczowe: int, rozkurczowe: int, data: \DateTimeImmutable}>
      */
-    public static function pomiary(\DateTimeImmutable $dzisiaj): array
+    public static function pomiary(\DateTimeImmutable $teraz): array
     {
-        $zakres = self::zakres($dzisiaj);
+        $zakres = self::zakres($teraz);
+        $koniecDnia = $zakres['do']->setTime(0, 0);
         $wynik = [];
-        for ($dzien = $zakres['od']; $dzien <= $zakres['do']; $dzien = $dzien->modify('+1 day')) {
-            array_push($wynik, ...self::wDniu($dzien));
+        for ($dzien = $zakres['od']; $dzien <= $koniecDnia; $dzien = $dzien->modify('+1 day')) {
+            foreach (self::wDniu($dzien) as $pomiar) {
+                if ($pomiar['data'] <= $zakres['do']) {
+                    $wynik[] = $pomiar;
+                }
+            }
         }
 
         return $wynik;
@@ -56,6 +82,7 @@ final class PomiaryPrzyklad
             $data = \DateTimeImmutable::createFromFormat(
                 '!Y-m-d H:i:s',
                 sprintf('%s %02d:%02d:00', $dzien->format('Y-m-d'), $godzina, $rng->getInt(0, 50)),
+                self::strefa(),
             );
             if ($data === false) {
                 throw new \RuntimeException('Nie udało się zbudować daty pomiaru.');
@@ -85,6 +112,16 @@ final class PomiaryPrzyklad
         }
 
         return $pomiary;
+    }
+
+    private static function wStrefie(\DateTimeImmutable $czas): \DateTimeImmutable
+    {
+        return $czas->setTimezone(self::strefa());
+    }
+
+    private static function strefa(): \DateTimeZone
+    {
+        return new \DateTimeZone(self::STREFA);
     }
 
     private static function ziarno(\DateTimeImmutable $dzien): int

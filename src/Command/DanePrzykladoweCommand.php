@@ -4,6 +4,7 @@ namespace App\Command;
 
 use App\Dane\PomiaryPrzyklad;
 use App\Entity\Uzytkownik;
+use App\Pomiary\DanePomiaru;
 use App\Repository\UzytkownikRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,7 +18,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[AsCommand(
     name: 'app:dane-przykladowe',
-    description: 'Tworzy konto testowe i uzupełnia wykresy tętna oraz ciśnienia pomiarami z dwóch miesięcy wokół dzisiaj.',
+    description: 'Tworzy konto testowe i uzupełnia wykresy tętna oraz ciśnienia pomiarami z ostatnich dwóch miesięcy.',
 )]
 final class DanePrzykladoweCommand extends Command
 {
@@ -40,10 +41,10 @@ final class DanePrzykladoweCommand extends Command
             return Command::FAILURE;
         }
 
-        $dzisiaj = new \DateTimeImmutable('today');
-        $pomiary = PomiaryPrzyklad::pomiary($dzisiaj);
+        $teraz = DanePomiaru::teraz();
+        $pomiary = PomiaryPrzyklad::pomiary($teraz);
         $uzytkownik = $this->konto();
-        $this->zapiszPomiary($uzytkownik, $pomiary, PomiaryPrzyklad::zakres($dzisiaj));
+        $this->zapiszPomiary($uzytkownik, $pomiary, PomiaryPrzyklad::zakresZastępowany($teraz));
 
         $pierwszy = $pomiary[0]['data'];
         $ostatni = $pomiary[array_key_last($pomiary)]['data'];
@@ -84,8 +85,8 @@ final class DanePrzykladoweCommand extends Command
     private function zapiszPomiary(Uzytkownik $uzytkownik, array $pomiary, array $zakres): void
     {
         $this->em->getConnection()->transactional(function (Connection $polaczenie) use ($uzytkownik, $pomiary, $zakres): void {
-            $od = $zakres['od']->format('Y-m-d 00:00:00');
-            $do = $zakres['do']->format('Y-m-d 23:59:59');
+            $od = $zakres['od']->format('Y-m-d H:i:s');
+            $do = $zakres['do']->format('Y-m-d H:i:s');
             $parametry = [$uzytkownik->getId(), $od, $do];
             $polaczenie->executeStatement(
                 'DELETE FROM pomiar_tetna WHERE uzytkownik_id = ? AND data_pomiaru >= ? AND data_pomiaru <= ?',

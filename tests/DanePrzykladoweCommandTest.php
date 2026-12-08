@@ -4,6 +4,7 @@ namespace App\Tests;
 
 use App\Dane\PomiaryPrzyklad;
 use App\Entity\Uzytkownik;
+use App\Pomiary\DanePomiaru;
 use App\Repository\UzytkownikRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -48,9 +49,10 @@ final class DanePrzykladoweCommandTest extends KernelTestCase
             'data_pomiaru' => '2026-12-08 12:00:00',
         ]);
 
-        $dzisiaj = new \DateTimeImmutable('today');
-        $zakres = PomiaryPrzyklad::zakres($dzisiaj);
-        $pomiary = PomiaryPrzyklad::pomiary($dzisiaj);
+        $teraz = DanePomiaru::teraz();
+        $zakres = PomiaryPrzyklad::zakres($teraz);
+        $zastepowany = PomiaryPrzyklad::zakresZastępowany($teraz);
+        $pomiary = PomiaryPrzyklad::pomiary($teraz);
         $oczekiwaneTetno = array_map(
             static fn (array $pomiar): array => [$pomiar['tetno'], $pomiar['data']->format('Y-m-d H:i:s')],
             $pomiary,
@@ -71,13 +73,13 @@ final class DanePrzykladoweCommandTest extends KernelTestCase
         self::assertSame('Test', $uzytkownik->getImie());
         self::assertSame('aktywne', $uzytkownik->getStatusKonta());
         self::assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($uzytkownik, PomiaryPrzyklad::HASLO));
-        self::assertSame($oczekiwaneTetno, $this->pomiaryTetna($uzytkownik->getId(), $zakres));
-        self::assertSame($oczekiwaneCisnienie, $this->pomiaryCisnienia($uzytkownik->getId(), $zakres));
+        self::assertSame($oczekiwaneTetno, $this->pomiaryTetna($uzytkownik->getId(), $zastepowany));
+        self::assertSame($oczekiwaneCisnienie, $this->pomiaryCisnienia($uzytkownik->getId(), $zastepowany));
         self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM pomiar_tetna WHERE uzytkownik_id = ?', [$inne->getId()]));
         self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM pomiar_cisnienia WHERE uzytkownik_id = ?', [$inne->getId()]));
 
         $przed = $zakres['od']->modify('-1 day')->format('Y-m-d 08:00:00');
-        $po = $zakres['do']->modify('+1 day')->format('Y-m-d 21:00:00');
+        $po = $zastepowany['do']->modify('+1 day')->format('Y-m-d 21:00:00');
         $connection->insert('pomiar_tetna', [
             'uzytkownik_id' => $uzytkownik->getId(),
             'tetno' => 59,
@@ -91,15 +93,15 @@ final class DanePrzykladoweCommandTest extends KernelTestCase
         ]);
         $this->uruchom()->assertCommandIsSuccessful();
 
-        self::assertSame($oczekiwaneTetno, $this->pomiaryTetna($uzytkownik->getId(), $zakres));
-        self::assertSame($oczekiwaneCisnienie, $this->pomiaryCisnienia($uzytkownik->getId(), $zakres));
+        self::assertSame($oczekiwaneTetno, $this->pomiaryTetna($uzytkownik->getId(), $zastepowany));
+        self::assertSame($oczekiwaneCisnienie, $this->pomiaryCisnienia($uzytkownik->getId(), $zastepowany));
         self::assertSame(59, (int) $connection->fetchOne(
             'SELECT tetno FROM pomiar_tetna WHERE uzytkownik_id = ? AND data_pomiaru < ?',
-            [$uzytkownik->getId(), $zakres['od']->format('Y-m-d 00:00:00')],
+            [$uzytkownik->getId(), $zastepowany['od']->format('Y-m-d H:i:s')],
         ));
         self::assertSame(119, (int) $connection->fetchOne(
             'SELECT cisnienie_skurczowe FROM pomiar_cisnienia WHERE uzytkownik_id = ? AND data_pomiaru > ?',
-            [$uzytkownik->getId(), $zakres['do']->format('Y-m-d 23:59:59')],
+            [$uzytkownik->getId(), $zastepowany['do']->format('Y-m-d H:i:s')],
         ));
         self::assertSame(141, (int) $connection->fetchOne('SELECT tetno FROM pomiar_tetna WHERE uzytkownik_id = ?', [$inne->getId()]));
         self::assertSame(95, (int) $connection->fetchOne('SELECT cisnienie_rozkurczowe FROM pomiar_cisnienia WHERE uzytkownik_id = ?', [$inne->getId()]));
