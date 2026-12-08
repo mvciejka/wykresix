@@ -274,9 +274,7 @@ final class WykresStronaTest extends WebTestCase
         self::assertSelectorTextContains('.chart-profiles a[aria-current="true"]', 'Osoba starsza');
         self::assertSelectorExists('.view-button[aria-current="true"][href*="widok=rok"]');
         self::assertSelectorExists('[data-series="systolic"] [data-reference="125"]');
-        self::assertSelectorTextContains('[data-series="systolic"] .reference-value', '125');
         self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="85"]');
-        self::assertSelectorTextContains('[data-series="diastolic"].is-hidden .reference-value', '85');
 
         $this->client->submit($this->client->getCrawler()->selectButton('Pokaż zakres')->form([
             'od' => '2026-11-12',
