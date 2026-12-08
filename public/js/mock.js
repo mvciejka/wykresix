@@ -77,14 +77,27 @@ document.querySelectorAll('[data-confirm-update]').forEach((form) => {
     });
 });
 
-const chart = document.querySelector('.chart-card');
-document.querySelectorAll('[data-toggle]').forEach((button) => {
+const chart = document.querySelector('#chart-plot');
+const seriesToggles = Array.from(document.querySelectorAll('[data-toggle]'));
+const noVisibleSeries = document.querySelector('[data-no-visible-series]');
+const chartLinks = document.querySelectorAll('[data-chart-view]');
+const hiddenSeriesField = document.querySelector('[data-hidden-series]');
+
+function updateSeriesParam(url, hiddenSeries) {
+    if (hiddenSeries) {
+        url.searchParams.set('ukryte', hiddenSeries);
+    } else {
+        url.searchParams.delete('ukryte');
+    }
+    return url;
+}
+
+seriesToggles.forEach((button) => {
+    const series = chart.querySelector('[data-series="' + button.dataset.toggle + '"]');
     button.addEventListener('click', () => {
         const on = button.getAttribute('aria-pressed') !== 'true';
         button.setAttribute('aria-pressed', String(on));
-        chart?.classList.toggle('is-off-' + button.dataset.toggle, !on);
-    });
-});
+        series.classList.toggle('is-hidden', !on);
 
 const periodButton = document.querySelector('.period-button');
 const periodList = document.querySelector('.period-list');

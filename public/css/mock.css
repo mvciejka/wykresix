@@ -25,9 +25,12 @@
     --muted: #627289;
     --border: #dce3ee;
     --teal: #16847f;
+    --chart-reference: #7a3d08;
+    --chart-reference-background: #fff0d6;
 }
 
 * { box-sizing: border-box; }
+html { overflow-x: clip; }
 body { margin: 0; min-width: 320px; }
 [hidden] { display: none !important; }
 button, input, a { font: inherit; }
@@ -165,7 +168,9 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .chart-card svg { display: block; width: 100%; height: auto; }
 .axis { fill: var(--muted); font-size: 12px; }
 .grid { stroke: #e6edf5; stroke-width: 1; }
-.goal { stroke: #b7c3d6; stroke-width: 1.2; stroke-dasharray: 4 4; }
+.reference-line { stroke: var(--chart-reference); stroke-width: 3; stroke-dasharray: 8 5; }
+.reference-badge { fill: var(--chart-reference-background); }
+.reference-value { fill: var(--chart-reference); font-size: 15px; font-weight: 700; }
 .series { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .systolic, .tick.systolic { stroke: var(--primary); }
 .diastolic, .tick.diastolic, .pulse, .tick.pulse { stroke: var(--teal); }
@@ -180,8 +185,81 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .series-toggle {
     display: flex;
     align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: #19283f;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.shift-button:hover { background: #f3f6ff; text-decoration: none; }
+.shift-button.is-disabled { background: #f6f8fc; color: var(--muted); }
+.point-left { transform: rotate(180deg); }
+.view-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.view-switch.with-year { grid-template-columns: repeat(2, 1fr); }
+.view-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: #19283f;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.view-button:hover { background: #f3f6ff; text-decoration: none; }
+.view-button.is-active, .view-button.is-active:hover { border-color: var(--primary); background: var(--primary); color: #fff; }
+.chart-profiles { margin-bottom: 16px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+.chart-profiles summary { min-height: 44px; padding: 10px 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.chart-profiles summary span { display: block; margin-left: 1em; color: var(--muted); font-weight: 500; }
+.chart-profiles ul { display: grid; gap: 4px; margin: 0; padding: 0 8px 8px; list-style: none; }
+.chart-profiles a {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 44px;
+    padding: 8px;
+    border-radius: 8px;
+    color: #19283f;
+    text-decoration: none;
+}
+.chart-profiles a:hover, .chart-profiles a[aria-current="true"] { background: #eaf0ff; }
+.chart-profiles a[aria-current="true"] { font-weight: 600; }
+.chart-profiles a span { color: var(--muted); }
+.chart-range { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+.chart-range label { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
+.chart-range input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+    color: inherit;
+    font-size: 16px;
+}
+.chart-range button { grid-column: 1 / -1; }
+.chart-legend { min-width: 0; margin: 12px 0 0; padding: 4px 12px 8px; border: 1px solid var(--border); border-radius: 14px; }
+.chart-legend legend { padding: 0 4px; font-weight: 600; }
+.series-toggles { display: grid; gap: 4px; }
+.series-toggle {
+    display: flex;
+    align-items: center;
     justify-content: flex-start;
-    gap: 7px;
+    gap: 10px;
     width: auto;
     min-height: 44px;
     padding: 0;
@@ -196,54 +274,19 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .tick {
     display: grid;
     place-items: center;
-    width: 18px;
+    flex: 0 0 18px;
     height: 18px;
     border-radius: 5px;
     background: var(--primary) url("../images/mock/check.svg") center / 14px 14px no-repeat;
 }
-.tick.diastolic, .tick.pulse { background-color: var(--teal); }
+.legend-label { display: grid; gap: 3px; padding: 4px 0; text-align: left; }
+.legend-label > span { display: flex; align-items: center; gap: 8px; }
+.legend-line { flex: 0 0 24px; border-top: 3px solid var(--teal); }
+.legend-line.systolic { border-color: var(--primary); }
+.legend-line.diastolic { border-top-style: dashed; }
+.legend-line.reference { border-top: 3px dashed var(--chart-reference); }
+.legend-reference { color: var(--chart-reference); font-size: 14px; }
 .series-toggle[aria-pressed="false"] .tick { background: #fff; border: 1px solid #9caac0; }
-.goals { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 16px; }
-.goals span { display: inline-block; width: 18px; height: 0; border-top: 2px dashed #b7c3d6; }
-.period { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 16px; }
-.period > span { flex: 1; color: var(--muted); font-size: 16px; font-weight: 500; }
-.period-button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 204px;
-    min-height: 52px;
-    padding: 14px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #fff;
-    color: #19283f;
-    font-weight: 500;
-    cursor: pointer;
-}
-.period-button:hover { background: #f3f6ff; }
-.period-list {
-    position: absolute;
-    top: 58px;
-    right: 0;
-    z-index: 2;
-    width: 204px;
-    margin: 0;
-    padding: 6px;
-    list-style: none;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #fff;
-}
-.period-list button {
-    justify-content: flex-start;
-    min-height: 44px;
-    padding: 0 12px;
-    background: transparent;
-    color: #19283f;
-    font-weight: 500;
-}
-.period-list button:hover, .period-list button[aria-current="true"] { background: #eaf0ff; }
 .chart-exit { margin-top: 34px; }
 
 .history-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
