@@ -172,25 +172,17 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .reference-badge { fill: var(--chart-reference-background); }
 .reference-value { fill: var(--chart-reference); font-size: 15px; font-weight: 700; }
 .series { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
-.systolic { stroke: var(--primary); }
-.diastolic, .pulse { stroke: var(--teal); }
-.series.diastolic { stroke-dasharray: 6 4; }
-.point { fill: var(--teal); }
-.point.systolic { fill: var(--primary); }
-.chart-card [data-series].is-hidden { display: none; }
-.point-value { fill: #19283f; font-size: 16px; font-weight: 600; }
-.chart-unit { margin: 0; padding: 14px 16px 0; color: var(--muted); font-size: 16px; }
-.chart-empty {
-    margin: 0;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #fff;
-    color: #19283f;
-    font-size: 16px;
-}
-.shift-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-.shift-button {
+.systolic, .tick.systolic { stroke: var(--primary); }
+.diastolic, .tick.diastolic, .pulse, .tick.pulse { stroke: var(--teal); }
+.series.systolic { stroke: var(--primary); }
+.series.diastolic, .series.pulse { stroke: var(--teal); }
+.pulse-point { fill: var(--teal); stroke: #fff; stroke-width: 1.5; }
+.chart-card.is-off-systolic [data-series="systolic"],
+.chart-card.is-off-diastolic [data-series="diastolic"],
+.chart-card.is-off-pulse [data-series="pulse"] { display: none; }
+.legend { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.series-toggles { display: flex; gap: 16px; }
+.series-toggle {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -321,6 +313,15 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .filters .text-button { margin-top: 8px; background: transparent; color: var(--primary); }
 .filters .text-button:hover { background: #eaf0ff; }
 .filter-error { color: #8e2020; }
+.mock-status.is-error { border-color: #d88a8a; background: #fff0f0; color: #8e2020; }
+.pulse-count { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.reading-form { display: flex; flex-direction: column; gap: 10px; }
+.edit-date { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+.edit-date input { min-height: 46px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.row-actions, .delete-form { margin-top: 8px; }
+.small-button, .delete-button { min-height: 44px; }
+.delete-button { border: 1px solid #edcccc; background: #fff; color: #8e2020; }
+.delete-button:hover { background: #fff0f0; }
 
 @media (min-width: 480px) {
     .mock-shell { min-height: 780px; margin: 32px auto; border-radius: 24px; overflow: clip; }
