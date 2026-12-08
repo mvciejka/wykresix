@@ -201,6 +201,7 @@ button:disabled { background: #667596; border-color: #667596; cursor: default; }
 
 @media (min-width: 480px) {
     body { background: var(--page); }
+    .login-page { display: flow-root; min-height: 100svh; }
     .account-shell {
         min-height: 780px;
         margin: 32px auto;
