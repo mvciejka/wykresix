@@ -233,12 +233,15 @@ final class WykresStronaTest extends WebTestCase
         }
 
         $this->client->loginUser($user);
-        $crawler = $this->client->request('GET', '/pomiary/cisnienie/wykres?ref_systolic=160&ref_diastolic=75&ukryte=diastolic');
+        $crawler = $this->client->request('GET', '/pomiary/cisnienie/wykres?ref_systolic=160&ref_diastolic=75&ukryte=diastolic,ref_systolic');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-toggle="systolic"][aria-pressed="true"]');
+        self::assertSelectorExists('[data-toggle="ref_systolic"][aria-pressed="false"]');
+        self::assertSelectorExists('[data-series="ref_systolic"].is-hidden [data-reference="120"]');
         self::assertSelectorExists('[data-toggle="diastolic"][aria-pressed="false"]');
-        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="80"]');
+        self::assertSelectorExists('[data-series="diastolic"].is-hidden');
+        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="80"]');
         self::assertSelectorNotExists('[data-reference="160"], [name^="ref_"]');
         self::assertSelectorTextContains('.chart-legend', 'Wartość referencyjna 120 mmHg');
         self::assertCount(2, $crawler->filter('[data-series="systolic"] circle'));
@@ -251,15 +254,16 @@ final class WykresStronaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-series="systolic"] circle[data-czas="2026-11-13T10:00:00"]');
         self::assertCount(1, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
-        self::assertSelectorExists('[data-series="systolic"] [data-reference="120"]');
+        self::assertSelectorExists('[data-series="ref_systolic"].is-hidden [data-reference="120"]');
         self::assertSelectorExists('[data-toggle="diastolic"][aria-pressed="false"]');
-        self::assertSelectorExists('[data-series="diastolic"] [data-reference="80"]');
+        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="80"]');
 
         $this->client->clickLink('Wstecz');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[data-series="systolic"] circle[data-czas="2026-11-12T10:00:00"]');
-        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="80"]');
+        self::assertSelectorExists('[data-series="diastolic"].is-hidden');
+        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="80"]');
 
         $this->client->clickLink('Rok');
 
@@ -273,10 +277,10 @@ final class WykresStronaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.chart-profiles a[aria-current="true"]', 'Osoba starsza');
         self::assertSelectorExists('.view-button[aria-current="true"][href*="widok=rok"]');
-        self::assertSelectorExists('[data-series="systolic"] [data-reference="125"]');
-        self::assertSelectorTextContains('[data-series="systolic"] .reference-value', '125');
-        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="85"]');
-        self::assertSelectorTextContains('[data-series="diastolic"].is-hidden .reference-value', '85');
+        self::assertSelectorExists('[data-series="ref_systolic"].is-hidden [data-reference="125"]');
+        self::assertSelectorTextContains('[data-series="ref_systolic"] .reference-value', '125');
+        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="85"]');
+        self::assertSelectorTextContains('[data-series="ref_diastolic"] .reference-value', '85');
 
         $this->client->submit($this->client->getCrawler()->selectButton('Pokaż zakres')->form([
             'od' => '2026-11-12',
@@ -284,8 +288,8 @@ final class WykresStronaTest extends WebTestCase
         ]));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-series="systolic"] [data-reference="125"]');
-        self::assertSelectorExists('[data-series="diastolic"].is-hidden [data-reference="85"]');
+        self::assertSelectorExists('[data-series="ref_systolic"].is-hidden [data-reference="125"]');
+        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="85"]');
     }
 
     public function testOsPozostajeWidocznaPoUkryciuWszystkichSerii(): void
@@ -312,7 +316,7 @@ final class WykresStronaTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.chart-profiles summary', 'Osoba młoda');
-        self::assertSelectorExists('[data-series="pulse"].is-hidden [data-reference="70"]');
+        self::assertSelectorExists('[data-series="ref_pulse"]:not(.is-hidden) [data-reference="70"]');
         self::assertSelectorNotExists('[data-reference="75"]');
     }
 

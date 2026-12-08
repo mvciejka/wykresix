@@ -1,103 +1,41 @@
 {% extends 'mock/layout.html.twig' %}
 {% set pulse = kind == 'tetno' %}
-{% block title %}{{ pulse ? 'Dodaj tętno' : 'Dodaj ciśnienie' }} — Wykresix{% endblock %}
+{% set title = pulse ? 'Dodaj tętno' : 'Dodaj ciśnienie' %}
+{% block title %}{{ title }} — Wykresix{% endblock %}
 {% block body %}
     <header class="screen-head">
         {% include 'mock/_back.html.twig' %}
-        <h1>{{ pulse ? 'Tętno' : 'Ciśnienie' }}</h1>
+        <h1>{{ title }}</h1>
     </header>
-    {% if pulse %}
-    <form class="screen-body" method="post" novalidate data-pulse-validation>
-        {% for message in app.flashes('success') %}<p class="mock-status">{{ message }}</p>{% endfor %}
-        {% for error in errors|default([]) %}<p class="mock-status is-error" role="alert">{{ error }}</p>{% endfor %}
-        <p class="last-reading">
-            {% if latest %}<span>Ostatni pomiar · {{ latest.dataPomiaru|date('d.m, H:i') }}</span><strong>{{ latest.tetno }} uderzeń/min</strong>{% else %}<span>Brak wcześniejszych pomiarów</span>{% endif %}
-        </p>
-        <input type="hidden" name="_token" value="{{ csrf_token('pulse_add') }}">
-        <div class="when">
-            <label class="when-field">
-                <img src="{{ app.request.basePath }}/images/mock/calendar.svg" width="20" height="20" alt="">
-                <span class="sr-only">Data pomiaru</span>
-                <input type="date" name="measured_date" value="{{ values.measured_date|default('now'|date('Y-m-d')) }}" max="{{ 'now'|date('Y-m-d') }}" data-measured-date required>
-            </label>
-            <label class="when-field">
-                <img src="{{ app.request.basePath }}/images/mock/clock.svg" width="20" height="20" alt="">
-                <span class="sr-only">Godzina pomiaru</span>
-                <input type="time" name="measured_time" value="{{ values.measured_time|default('now'|date('H:i')) }}" data-measured-time required>
-            </label>
-        </div>
-        <h2>{{ pulse ? 'Podaj tętno' : 'Podaj ciśnienie' }}</h2>
-        <div class="values {{ pulse ? 'values-one' : '' }}">
-            {% if pulse %}
-                <label>
-                    <span>Tętno</span>
-                    <span class="value-box">
-                        <input type="number" name="pulse" value="{{ values.pulse|default('') }}" min="30" max="250" step="1" required>
-                        <small>uderzenia/min</small>
-                    </span>
+    <div class="screen-body">
+        {% if latest %}
+            <p class="last-reading">
+                <span>Ostatni pomiar · {{ latest.dataPomiaru|date('d.m.Y, H:i') }}</span>
+                <strong>{{ pulse ? latest.tetno ~ ' uderzenia/min' : latest.cisnienieSkurczowe ~ ' / ' ~ latest.cisnienieRozkurczowe ~ ' mmHg' }}</strong>
+            </p>
+        {% endif %}
+        <form class="measurement-form" method="post" novalidate data-measurement-form data-timezone="{{ now|date('e', false) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(pulse ? 'pulse_add' : 'pressure_add') }}">
+            {% include 'mock/_form_notice.html.twig' with {invalid: errors is not empty} only %}
+            {% include 'mock/_measurement_values.html.twig' with {prefix: 'add'} %}
+            {% set dateError = errors.measured_at|default('') %}
+            <div class="measurement-date-grid">
+                <label class="edit-date">Data pomiaru
+                    <input type="date" name="measured_date" value="{{ values.measured_date }}" min="{{ constant('App\\Pomiary\\DanePomiaru::DATA_MIN') }}" max="{{ now|date('Y-m-d', false) }}" required
+                           data-validate aria-describedby="add-measured_date-error"
+                           {% if dateError %}aria-invalid="true"{% endif %}>
+                    <span class="field-error" id="add-measured_date-error" data-error-for="measured_date"{% if not dateError %} hidden{% endif %}>{{ dateError }}</span>
                 </label>
-            {% else %}
-                <label>
-                    <span>Skurczowe</span>
-                    <span class="value-box">
-                        <input name="systolic" value="120" inputmode="numeric" autocomplete="off">
-                        <small>mmHg</small>
-                    </span>
+                <label class="edit-date">Godzina pomiaru
+                    <input type="time" name="measured_time" value="{{ values.measured_time }}" required
+                           data-validate aria-describedby="add-measured_time-error">
+                    <span class="field-error" id="add-measured_time-error" data-error-for="measured_time" hidden></span>
                 </label>
-                <label>
-                    <span>Rozkurczowe</span>
-                    <span class="value-box">
-                        <input name="diastolic" value="80" inputmode="numeric" autocomplete="off">
-                        <small>mmHg</small>
-                    </span>
-                </label>
-            {% endif %}
-        </div>
-        <div class="screen-actions">
-            <button type="submit">Dodaj</button>
-            <a class="button-secondary" href="{{ path('app_home') }}">Anuluj</a>
-        </div>
-    </form>
-    {% else %}
-    <form class="screen-body" data-mock-form>
-        <p class="last-reading">
-            <span>Ostatni pomiar · 12.11, 10:00</span>
-            <strong>120 / 80 mmHg</strong>
-        </p>
-        <div class="when">
-            <label class="when-field">
-                <img src="{{ app.request.basePath }}/images/mock/calendar.svg" width="20" height="20" alt="">
-                <span class="sr-only">Data pomiaru</span>
-                <input name="date" value="12.11" inputmode="numeric" autocomplete="off">
-            </label>
-            <label class="when-field">
-                <img src="{{ app.request.basePath }}/images/mock/clock.svg" width="20" height="20" alt="">
-                <span class="sr-only">Godzina pomiaru</span>
-                <input name="time" value="10:00" inputmode="numeric" autocomplete="off">
-            </label>
-        </div>
-        <h2>Podaj ciśnienie</h2>
-        <div class="values">
-            <label>
-                <span>Skurczowe</span>
-                <span class="value-box">
-                    <input name="systolic" value="120" inputmode="numeric" autocomplete="off">
-                    <small>mmHg</small>
-                </span>
-            </label>
-            <label>
-                <span>Rozkurczowe</span>
-                <span class="value-box">
-                    <input name="diastolic" value="80" inputmode="numeric" autocomplete="off">
-                    <small>mmHg</small>
-                </span>
-            </label>
-        </div>
-        <p class="mock-status" data-mock-status role="status" hidden></p>
-        <div class="screen-actions">
-            <button type="submit">Dodaj</button>
-            <a class="button-secondary" href="{{ path('app_home') }}">Anuluj</a>
-        </div>
-    </form>
-    {% endif %}
+            </div>
+            <div class="screen-actions">
+                <button type="submit">Dodaj pomiar</button>
+                <a class="button-secondary" href="{{ path('app_mock_edit', {kind: kind}|merge(filtry.parametry)) }}">Wróć do historii</a>
+            </div>
+        </form>
+    </div>
 {% endblock %}

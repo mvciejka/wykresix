@@ -1,0 +1,16 @@
+<div class="values{{ pola|length == 1 ? ' values-one' : '' }}">
+    {% for name, pole in pola %}
+        {% set blad = errors[name]|default('') %}
+        <label>
+            <span>{{ pole.etykieta }}</span>
+            <span class="value-box">
+                <input type="number" name="{{ name }}" value="{{ values[name]|default('') }}"
+                       min="{{ pole.min }}" max="{{ pole.max }}" step="1" required
+                       data-validate
+                       aria-describedby="{{ prefix }}-{{ name }}-error"{% if blad %} aria-invalid="true"{% endif %}>
+                <small>{{ pole.jednostka }}</small>
+            </span>
+            <span class="field-error" id="{{ prefix }}-{{ name }}-error" data-error-for="{{ name }}"{% if not blad %} hidden{% endif %}>{{ blad }}</span>
+        </label>
+    {% endfor %}
+</div>

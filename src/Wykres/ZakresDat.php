@@ -61,7 +61,7 @@ final class ZakresDat
 
     private static function dzien(string $wartosc): ?\DateTimeImmutable
     {
-        if ($wartosc === '') {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $wartosc) !== 1) {
             return null;
         }
 

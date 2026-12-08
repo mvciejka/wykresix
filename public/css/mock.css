@@ -36,7 +36,7 @@ body { margin: 0; min-width: 320px; }
 button, input, a { font: inherit; }
 a { color: var(--primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
-a:focus-visible, button:focus-visible, input:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
     outline: 3px solid var(--primary);
     outline-offset: 3px;
 }
@@ -109,34 +109,54 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 .last-reading span { color: var(--muted); font-size: 16px; }
 .last-reading strong { color: var(--primary); font-size: 24px; line-height: 1.4; }
-.when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
-.when-field, .value-box, .reading-value, .filters input {
+.measurement-form, .reading-form { display: grid; gap: 16px; }
+.measurement-form .screen-actions { margin-top: 4px; }
+.measurement-date-grid, .measurement-actions, .values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.values-one { grid-template-columns: 1fr; }
+.values label, .edit-date, .filter-group label {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 52px;
-    padding: 0 14px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #fff;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    color: #19283f;
+    font-size: 15px;
+    font-weight: 500;
 }
-.when-field input, .value-box input, .reading-value input, .filters input {
+.value-box { position: relative; display: block; }
+.value-box input, .edit-date input, .filter-group input {
     width: 100%;
     min-width: 0;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    color: inherit;
+    min-height: 48px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+    color: #19283f;
+    font: inherit;
     font-size: 16px;
 }
-.value-box input, .reading-value input { flex: 1; }
-.when-field input:focus, .value-box input:focus, .reading-value input:focus, .filters input:focus { outline: none; }
-.values { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.values-one { grid-template-columns: 1fr; }
-.values label, .filters label { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
-.value-box { min-height: 82px; }
-.value-box input { font-size: 29px; font-weight: 600; }
-.value-box small, .reading-value small { color: var(--muted); font-size: 16px; }
+.value-box input {
+    padding-right: 56px;
+    appearance: textfield;
+    font-size: 20px;
+    font-weight: 600;
+}
+.values-one input { padding-right: 112px; }
+.value-box input::-webkit-inner-spin-button { appearance: none; }
+.value-box small {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 13px;
+    pointer-events: none;
+}
+.measurement-form [aria-invalid="true"], .reading-form [aria-invalid="true"], .filter-group [aria-invalid="true"] {
+    border-color: #b94141;
+    background: #fff7f7;
+}
+.field-error { color: #8e2020; font-size: 14px; font-weight: 500; }
 .screen-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
 button, .button-secondary {
     display: flex;
@@ -155,7 +175,7 @@ button, .button-secondary {
 }
 button:hover { background: var(--primary-hover); text-decoration: none; }
 .button-secondary { border: 1px solid var(--border); background: #fff; color: #19283f; }
-.mock-status, .filter-summary {
+.mock-status {
     margin: 0 0 16px;
     padding: 14px 16px;
     border: 1px solid #a9cdb6;
@@ -164,7 +184,7 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     color: #15583f;
 }
 .mock-status.is-error { border-color: #d88a8a; background: #fff0f0; color: #8e2020; }
-.pulse-count { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.measurement-count { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
 
 .chart-card { border: 1px solid var(--border); border-radius: 14px; background: #fff; overflow: hidden; }
 .chart-card svg { display: block; width: 100%; height: auto; }
@@ -247,21 +267,11 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .chart-profiles a:hover, .chart-profiles a[aria-current="true"] { background: #eaf0ff; }
 .chart-profiles a[aria-current="true"] { font-weight: 600; }
 .chart-profiles a span { color: var(--muted); }
-.chart-range { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
-.chart-range label { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: var(--muted); font-size: 16px; font-weight: 500; }
-.chart-range input {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    min-height: 52px;
-    padding: 0 14px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #fff;
-    color: inherit;
-    font-size: 16px;
-}
-.chart-range button { grid-column: 1 / -1; }
+.measurement-filters { display: grid; gap: 12px; margin-top: 16px; }
+.filter-group { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.filter-group legend { padding: 0 4px; color: #19283f; font-size: 15px; font-weight: 600; }
+.measurement-filters .mock-status, .measurement-form .mock-status, .reading-form .mock-status { margin: 0; }
+.measurement-actions > :is(button, a) { min-height: 44px; padding: 8px; text-align: center; }
 .chart-legend { min-width: 0; margin: 12px 0 0; padding: 4px 12px 8px; border: 1px solid var(--border); border-radius: 14px; }
 .chart-legend legend { padding: 0 4px; font-weight: 600; }
 .series-toggles { display: grid; gap: 4px; }
@@ -280,6 +290,7 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     font-weight: 500;
     cursor: pointer;
 }
+.series-toggle { text-align: left; }
 .series-toggle:hover { background: transparent; }
 .tick {
     display: grid;
@@ -289,47 +300,38 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     border-radius: 5px;
     background: var(--primary) url("../images/mock/check.svg") center / 14px 14px no-repeat;
 }
-.legend-label { display: grid; gap: 3px; padding: 4px 0; text-align: left; }
-.legend-label > span { display: flex; align-items: center; gap: 8px; }
+.legend-series + .legend-series { border-top: 1px solid var(--border); }
 .legend-line { flex: 0 0 24px; border-top: 3px solid var(--teal); }
 .legend-line.systolic { border-color: var(--primary); }
 .legend-line.diastolic { border-top-style: dashed; }
 .legend-line.reference { border-top: 3px dashed var(--chart-reference); }
 .legend-reference { color: var(--chart-reference); font-size: 14px; }
+.legend-reference[aria-pressed="true"] .tick { background-color: var(--chart-reference); }
 .series-toggle[aria-pressed="false"] .tick { background: #fff; border: 1px solid #9caac0; }
 .chart-exit { margin-top: 34px; }
 
-.history-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.history-tools h2 { flex: 1; margin: 0; font-size: 16px; }
-.history { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
-.reading { padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
-.reading-form { display: flex; flex-direction: column; gap: 10px; }
-.edit-date { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
-.edit-date input { min-height: 46px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
-.row-actions, .delete-form { margin-top: 8px; }
+.history-tools { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.history-tools h2 { margin: 0; font-size: 18px; }
+.history-tools span { color: var(--muted); font-size: 14px; }
+.history-links { margin-bottom: 12px; }
+.measurement-filter-panel { margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+.measurement-filter-panel summary { padding: 3px 0; font-weight: 600; cursor: pointer; }
+.history { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.reading { border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+.reading-details summary { padding: 14px; color: var(--primary); cursor: pointer; }
+.reading-summary { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.reading-summary strong { color: #19283f; font-size: 17px; }
+.reading-time { color: var(--muted); font-size: 14px; }
+.reading-editor { padding: 14px; border-top: 1px solid var(--border); }
+.delete-form { margin-top: 8px; }
 .small-button, .delete-button { min-height: 44px; }
 .delete-button { border: 1px solid #edcccc; background: #fff; color: #8e2020; }
 .delete-button:hover { background: #fff0f0; }
-.reading p { margin: 0 0 10px; color: var(--muted); font-size: 16px; }
-.reading-value { background: #f6f8fc; border-radius: 8px; }
-.reading-value input { font-size: 20px; font-weight: 600; }
-.empty-history { margin: 0 0 16px; color: var(--muted); }
-.filters {
-    width: min(342px, calc(100% - 32px));
-    padding: 24px;
-    border: 0;
-    border-radius: 20px;
-    color: inherit;
+
+@media (max-width: 380px) {
+    .measurement-form .measurement-date-grid,
+    .filter-group[data-range-from="od"] .measurement-date-grid { grid-template-columns: 1fr; }
 }
-.filters::backdrop { background: rgba(25, 40, 63, .35); }
-.filters h2 { margin: 0 0 8px; font-size: 22px; }
-.filters p { margin: 0 0 20px; color: var(--muted); font-size: 16px; }
-.filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; margin-bottom: 20px; }
-.filters label { color: #19283f; }
-.filters input { min-height: 54px; background: #f6f8fc; }
-.filters .text-button { margin-top: 8px; background: transparent; color: var(--primary); }
-.filters .text-button:hover { background: #eaf0ff; }
-.filter-error { color: #8e2020; }
 
 @media (min-width: 480px) {
     .mock-shell { min-height: 780px; margin: 32px auto; border-radius: 24px; overflow: clip; }

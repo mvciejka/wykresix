@@ -21,7 +21,7 @@
                     <span>Wykres</span>
                 </a>
             </div>
-            {% if category.kind == 'tetno' %}<p class="pulse-count">Zapisane pomiary: {{ pulseCount }}</p>{% endif %}
+            <p class="measurement-count">Zapisane pomiary: {{ liczbyPomiarow[category.kind] }}</p>
             <a class="mock-row" href="{{ path('app_mock_edit', {kind: category.kind}) }}">
                 <img src="{{ app.request.basePath }}/images/mock/edit.svg" width="24" height="24" alt="">
                 <span>Edycja pomiarów</span>
