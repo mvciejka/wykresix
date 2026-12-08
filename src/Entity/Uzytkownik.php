@@ -52,6 +52,15 @@ class Uzytkownik implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 255)]
     private ?string $status_konta = null;
 
+    #[ORM\Column(options: ['default' => 75])]
+    private int $referencja_tetna = 75;
+
+    #[ORM\Column(options: ['default' => 120])]
+    private int $referencja_skurczowa = 120;
+
+    #[ORM\Column(options: ['default' => 80])]
+    private int $referencja_rozkurczowa = 80;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -170,5 +179,51 @@ class Uzytkownik implements UserInterface, PasswordAuthenticatedUserInterface
         $this->status_konta = $status_konta;
 
         return $this;
+    }
+
+    public function getReferencjaTetna(): int
+    {
+        return $this->referencja_tetna;
+    }
+
+    public function setReferencjaTetna(int $referencja_tetna): static
+    {
+        $this->referencja_tetna = $referencja_tetna;
+
+        return $this;
+    }
+
+    public function getReferencjaSkurczowa(): int
+    {
+        return $this->referencja_skurczowa;
+    }
+
+    public function setReferencjaSkurczowa(int $referencja_skurczowa): static
+    {
+        $this->referencja_skurczowa = $referencja_skurczowa;
+
+        return $this;
+    }
+
+    public function getReferencjaRozkurczowa(): int
+    {
+        return $this->referencja_rozkurczowa;
+    }
+
+    public function setReferencjaRozkurczowa(int $referencja_rozkurczowa): static
+    {
+        $this->referencja_rozkurczowa = $referencja_rozkurczowa;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function referencjeWykresu(string $rodzaj): array
+    {
+        return $rodzaj === 'tetno'
+            ? ['pulse' => $this->referencja_tetna]
+            : ['systolic' => $this->referencja_skurczowa, 'diastolic' => $this->referencja_rozkurczowa];
     }
 }

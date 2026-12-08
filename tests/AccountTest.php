@@ -487,6 +487,40 @@ final class AccountTest extends WebTestCase
         yield ['take ownership'];
     }
 
+    public function testWartosciReferencyjneZKontaPojawiajaSieNaWykresach(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $this->client->request('GET', '/konto');
+        self::assertResponseIsSuccessful();
+        self::assertInputValueSame('pulse', '75');
+        self::assertInputValueSame('systolic', '120');
+        self::assertInputValueSame('diastolic', '80');
+
+        $this->client->submitForm('Zapisz wartości referencyjne', [
+            'pulse' => '90',
+            'systolic' => '130',
+            'diastolic' => '85',
+        ]);
+        self::assertResponseRedirects('/konto');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.notice-success', 'Wartości referencyjne zostały zapisane.');
+        self::assertInputValueSame('pulse', '90');
+
+        $this->client->request('GET', '/konto');
+        $this->client->submitForm('Zapisz wartości referencyjne', [
+            'pulse' => '10',
+            'systolic' => '80',
+            'diastolic' => '90',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#reference-pulse-error', 'od 30 do 250');
+        self::assertSelectorTextContains('#reference-systolic-error', 'wyższe od rozkurczowego');
+        $zapisany = self::getContainer()->get(UzytkownikRepository::class)->find($user->getId());
+        self::assertSame(90, $zapisany->getReferencjaTetna());
+        self::assertSame(130, $zapisany->getReferencjaSkurczowa());
+    }
+
     private function createUser(string $email = 'jan@example.com', string $name = 'Jan', string $status = 'aktywne'): Uzytkownik
     {
         $user = (new Uzytkownik())->setEmail($email)->setImie($name)->setNazwisko('')->setRola('ROLE_USER')->setStatusKonta($status);

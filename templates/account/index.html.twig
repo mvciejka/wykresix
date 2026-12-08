@@ -6,6 +6,23 @@
         <dt>Imię</dt><dd>{{ user.imie }}</dd>
         <dt>Adres e-mail</dt><dd>{{ user.email }}</dd>
     </dl>
+    <form class="reference-form" method="post" action="{{ path('app_account') }}" novalidate>
+        <h2>Wartości referencyjne</h2>
+        <p class="description">Te linie pojawiają się na wykresach tętna i ciśnienia.</p>
+        <input type="hidden" name="_token" value="{{ csrf_token('account_references') }}">
+        {% for klucz, etykieta in {pulse: 'Tętno', systolic: 'Ciśnienie skurczowe', diastolic: 'Ciśnienie rozkurczowe'} %}
+            {% set pole = pola[klucz] %}
+            {% set blad = errors[klucz]|default('') %}
+            <div class="field">
+                <label for="reference-{{ klucz }}">{{ etykieta }} ({{ pole.jednostka }})</label>
+                <input id="reference-{{ klucz }}" name="{{ klucz }}" type="number" inputmode="numeric"
+                       min="{{ pole.min }}" max="{{ pole.max }}" step="1" required value="{{ values[klucz] }}"
+                       {% if blad %}aria-invalid="true" aria-describedby="reference-{{ klucz }}-error"{% endif %}>
+                {% if blad %}<p class="field-errors" id="reference-{{ klucz }}-error">{{ blad }}</p>{% endif %}
+            </div>
+        {% endfor %}
+        <button type="submit">Zapisz wartości referencyjne</button>
+    </form>
     <form method="post" action="{{ path('app_logout') }}" data-submit-label="Wylogowywanie…">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
         <button type="submit">Wyloguj</button>
