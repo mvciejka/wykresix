@@ -1,13 +1,3 @@
-document.querySelectorAll('[data-mock-form]').forEach((form) => {
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const status = form.querySelector('[data-mock-status]');
-        if (!status) return;
-        status.hidden = false;
-        status.textContent = 'Przykład został przyjęty na tym ekranie. Pomiar nie trafia do bazy.';
-    });
-});
-
 document.querySelectorAll('[data-mock-edit]').forEach((form) => {
     form.addEventListener('submit', (event) => {
         event.preventDefault();

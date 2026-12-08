@@ -1,145 +1,412 @@
 <?php
+
 namespace App\Controller;
 
-use App\Entity\{PomiarCisnienia, PomiarTetna, Uzytkownik};
-use App\Service\FiltryPomiarow;
+use App\Entity\PomiarCisnienia;
+use App\Entity\PomiarTetna;
+use App\Entity\Uzytkownik;
+use App\Repository\PomiarCisnieniaRepository;
+use App\Repository\PomiarTetnaRepository;
+use App\Wykres\WidokWykresu;
+use App\Wykres\WykresCisnienia;
+use App\Wykres\WykresTetna;
+use App\Wykres\ZakresDat;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\{Request, Response, StreamedResponse};
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[IsGranted('ROLE_USER')]
 final class MockController extends AbstractController
 {
-    public function __construct(private EntityManagerInterface $em, private FiltryPomiarow $filter) {}
+    private const DOMYSLNY_PROFIL = 'sredni';
 
-    private function user(): Uzytkownik
-    {
-        $user = $this->getUser();
-        if (!$user instanceof Uzytkownik) throw $this->createAccessDeniedException();
-        return $user;
-    }
-
-    private function repo(string $kind): \Doctrine\ORM\EntityRepository
-    {
-        return $this->em->getRepository($kind === 'tetno' ? PomiarTetna::class : PomiarCisnienia::class);
-    }
-
-    private function rows(string $kind, array $filters = []): array
-    {
-        $qb = $this->repo($kind)->createQueryBuilder('p')
-            ->andWhere('p.uzytkownik_id = :owner')->setParameter('owner', $this->user()->getId());
-        foreach (['from' => '>=', 'to' => '<'] as $key => $op) {
-            if (!empty($filters[$key])) {
-                $date = new \DateTime($filters[$key]);
-                if ($key === 'to') $date->modify('+1 day');
-                $qb->andWhere("p.data_pomiaru $op :$key")->setParameter($key, $date);
-            }
-        }
-        $fields = $kind === 'tetno' ? ['pulse' => 'tetno'] : ['sys' => 'cisnienie_skurczowe', 'dia' => 'cisnienie_rozkurczowe'];
-        foreach ($fields as $prefix => $field) {
-            foreach (['Min' => '>=', 'Max' => '<='] as $suffix => $op) {
-                $key = $prefix.$suffix;
-                if (($filters[$key] ?? '') !== '') $qb->andWhere("p.$field $op :$key")->setParameter($key, (int)$filters[$key]);
-            }
-        }
-        return $qb->orderBy('p.data_pomiaru', 'ASC')->addOrderBy('p.id', 'ASC')->getQuery()->getResult();
-    }
-
-    private function row(string $kind, int $id): object
-    {
-        $row = $this->repo($kind)->findOneBy(['id' => $id, 'uzytkownik_id' => $this->user()->getId()]);
-        if (!$row) throw $this->createNotFoundException();
-        return $row;
-    }
-
-    private function csrf(Request $r, string $id): void
-    {
-        if (!$this->isCsrfTokenValid($id, $r->request->getString('_token'))) throw $this->createAccessDeniedException();
-    }
+    private const PROFILE_REFERENCYJNE = [
+        'mlody' => [
+            'etykieta' => 'Osoba młoda',
+            'tetno' => ['pulse' => 70],
+            'cisnienie' => [
+                'systolic' => 115,
+                'diastolic' => 75
+            ],
+        ],
+        'sredni' => [
+            'etykieta' => 'Osoba w średnim wieku',
+            'tetno' => ['pulse' => 75],
+            'cisnienie' => [
+                'systolic' => 120,
+                'diastolic' => 80
+            ],
+        ],
+        'starszy' => [
+            'etykieta' => 'Osoba starsza',
+            'tetno' => ['pulse' => 80],
+            'cisnienie' => [
+                'systolic' => 125,
+                'diastolic' => 85
+            ],
+        ],
+    ];
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function home(): Response { return $this->render('mock/home.html.twig'); }
-
-    #[Route('/pomiary/{kind}/dodaj', name: 'app_mock_add', requirements: ['kind'=>'cisnienie|tetno'], methods: ['GET','POST'])]
-    #[Route('/pomiary/{kind}/{id}/zmien', name: 'app_measurement_update', requirements: ['kind'=>'cisnienie|tetno','id'=>'\d+'], methods: ['GET','POST'])]
-    public function add(string $kind, Request $r, ?int $id = null): Response
+    public function home(): Response
     {
+        return $this->render('mock/home.html.twig');
+    }
+
+    #[Route(
+        '/pomiary/{kind}/dodaj',
+        name: 'app_mock_add',
+        requirements: ['kind' => 'cisnienie|tetno'],
+        methods: ['GET', 'POST']
+    )]
+    public function add(
+        string $kind,
+        Request $request,
+        EntityManagerInterface $em
+    ): Response {
+        $user = $this->getUser();
+
+        if (!$user instanceof Uzytkownik) {
+            throw $this->createAccessDeniedException();
+        }
+
         $pulse = $kind === 'tetno';
-        $row = $id === null ? ($pulse ? new PomiarTetna() : new PomiarCisnienia()) : $this->row($kind, $id);
-        $last = $this->repo($kind)->findOneBy(['uzytkownik_id'=>$this->user()->getId()], ['data_pomiaru'=>'DESC','id'=>'DESC']);
-        $values = ['date'=>($row->getDataPomiaru() ?? new \DateTime())->format('Y-m-d'), 'time'=>($row->getDataPomiaru() ?? new \DateTime())->format('H:i'), 'pulse'=>$pulse ? $row->getTetno() : '', 'sys'=>$pulse ? '' : $row->getCisnienieSkurczowe(), 'dia'=>$pulse ? '' : $row->getCisnienieRozkurczowe()];
+
+        $repository = $em->getRepository(
+            $pulse
+                ? PomiarTetna::class
+                : PomiarCisnienia::class
+        );
+
+        $last = $repository->findOneBy(
+            ['uzytkownik_id' => $user->getId()],
+            [
+                'data_pomiaru' => 'DESC',
+                'id' => 'DESC'
+            ]
+        );
+
+        $now = new \DateTime();
+
+        $values = [
+            'date' => $now->format('Y-m-d'),
+            'time' => $now->format('H:i'),
+            'sys' => '',
+            'dia' => '',
+            'pulse' => ''
+        ];
+
         $errors = [];
-        if ($r->isMethod('POST')) {
-            $this->csrf($r, 'measurement_'.$kind.'_'.($id ?? 'new'));
-            foreach ($values as $key => $value) $values[$key] = $r->request->getString($key);
-            $raw = $values['date'].' '.$values['time'];
-            $date = \DateTime::createFromFormat('!Y-m-d H:i', $raw);
-            if (!$date || $date->format('Y-m-d H:i') !== $raw || $date > new \DateTime()) $errors[] = 'Podaj poprawną datę i godzinę, nie z przyszłości.';
-            $numbers = $pulse ? ['pulse'=>[20,300]] : ['sys'=>[40,300], 'dia'=>[20,200]];
-            foreach ($numbers as $key=>[$min,$max]) if (filter_var($values[$key], FILTER_VALIDATE_INT, ['options'=>['min_range'=>$min,'max_range'=>$max]]) === false) $errors[] = "Podaj liczbę całkowitą z zakresu {$min}–{$max}.";
-            if (!$pulse && (int)$values['sys'] <= (int)$values['dia']) $errors[] = 'Skurczowe musi być większe od rozkurczowego.';
-            if (!$errors) {
-                $row->setUzytkownikId($this->user()->getId())->setDataPomiaru($date);
-                if ($pulse) $row->setTetno((int)$values['pulse']);
-                else $row->setCisnienieSkurczowe((int)$values['sys'])->setCisnienieRozkurczowe((int)$values['dia']);
-                $this->em->persist($row); $this->em->flush();
-                $this->addFlash('success', $id === null
-                    ? 'Pomiar został pomyślnie zapisany.'
-                    : 'Zmiany zostały pomyślnie zapisane.');
-                return $this->redirectToRoute('app_mock_edit', ['kind'=>$kind]);
+
+        if ($request->isMethod('POST')) {
+
+            if (!$this->isCsrfTokenValid(
+                'measurement_' . $kind . '_new',
+                $request->request->getString('_token')
+            )) {
+                throw $this->createAccessDeniedException(
+                    'Nieprawidłowy token bezpieczeństwa.'
+                );
+            }
+
+            foreach ($values as $key => $value) {
+                $values[$key] =
+                    $request->request->getString($key);
+            }
+
+            $rawDate = $values['date'] . ' ' . $values['time'];
+
+            $date = \DateTime::createFromFormat(
+                '!Y-m-d H:i',
+                $rawDate
+            );
+
+            if (
+                !$date ||
+                $date->format('Y-m-d H:i') !== $rawDate ||
+                $date > new \DateTime()
+            ) {
+                $errors[] =
+                    'Podaj poprawną datę i godzinę pomiaru, nie z przyszłości.';
+            }
+
+            $ranges = $pulse
+                ? ['pulse' => [20, 300]]
+                : [
+                    'sys' => [40, 300],
+                    'dia' => [20, 200]
+                ];
+
+            foreach ($ranges as $key => [$min, $max]) {
+
+                $number = filter_var(
+                    $values[$key],
+                    FILTER_VALIDATE_INT,
+                    [
+                        'options' => [
+                            'min_range' => $min,
+                            'max_range' => $max
+                        ]
+                    ]
+                );
+
+                if ($number === false) {
+                    $errors[] =
+                        "Podaj liczbę całkowitą z zakresu {$min}–{$max}.";
+                }
+            }
+
+            if (
+                !$pulse &&
+                (int) $values['sys'] <= (int) $values['dia']
+            ) {
+                $errors[] =
+                    'Ciśnienie skurczowe musi być większe od rozkurczowego.';
+            }
+
+            if (empty($errors)) {
+
+                if ($pulse) {
+
+                    $measurement = new PomiarTetna();
+
+                    $measurement->setTetno(
+                        (int) $values['pulse']
+                    );
+
+                } else {
+
+                    $measurement = new PomiarCisnienia();
+
+                    $measurement->setCisnienieSkurczowe(
+                        (int) $values['sys']
+                    );
+
+                    $measurement->setCisnienieRozkurczowe(
+                        (int) $values['dia']
+                    );
+                }
+
+                $measurement->setUzytkownikId(
+                    $user->getId()
+                );
+
+                $measurement->setDataPomiaru($date);
+
+                $em->persist($measurement);
+                $em->flush();
+
+                $this->addFlash(
+                    'success',
+                    'Pomiar został pomyślnie zapisany.'
+                );
+
+                return $this->redirectToRoute(
+                    'app_mock_add',
+                    ['kind' => $kind]
+                );
             }
         }
-        return $this->render('mock/add.html.twig', compact('kind','id','last','values','errors'));
+
+        return $this->render(
+            'mock/add.html.twig',
+            [
+                'kind' => $kind,
+                'last' => $last,
+                'values' => $values,
+                'errors' => $errors
+            ]
+        );
     }
 
-    #[Route('/pomiary/{kind}/{id}/usun', name: 'app_measurement_delete', requirements: ['kind'=>'cisnienie|tetno','id'=>'\d+'], methods: ['POST'])]
-    public function delete(string $kind, int $id, Request $r): Response
-    {
-        $this->csrf($r, 'delete_'.$kind.'_'.$id);
-        $this->em->remove($this->row($kind,$id)); $this->em->flush();
-        $this->addFlash('success','Pomiar został pomyślnie usunięty.');
-        return $this->redirectToRoute('app_mock_edit',['kind'=>$kind]);
-    }
+    #[Route(
+        '/pomiary/{kind}/wykres',
+        name: 'app_mock_chart',
+        requirements: ['kind' => 'cisnienie|tetno'],
+        methods: ['GET']
+    )]
+    public function chart(
+        string $kind,
+        Request $request,
+        PomiarTetnaRepository $pomiaryTetna,
+        PomiarCisnieniaRepository $pomiaryCisnienia
+    ): Response {
+        $user = $this->getUser();
 
-    #[Route('/pomiary/{kind}/edycja', name: 'app_mock_edit', requirements: ['kind'=>'cisnienie|tetno'], methods: ['GET'])]
-    #[Route('/pomiary/{kind}/wykres', name: 'app_mock_chart', requirements: ['kind'=>'cisnienie|tetno'], methods: ['GET'])]
-    public function view(string $kind, Request $r): Response
-    {
-        [$filters,$errors] = $this->filter->read($r,$kind);
-        $rows = $errors ? [] : $this->rows($kind,$filters);
-        $chart = $r->attributes->get('_route') === 'app_mock_chart';
-        $data = array_map(fn($p)=>['date'=>$p->getDataPomiaru()->format('d.m.Y H:i'),'values'=>$kind==='tetno'?[$p->getTetno()]:[$p->getCisnienieSkurczowe(),$p->getCisnienieRozkurczowe()]],$rows);
-        return $this->render($chart?'mock/chart.html.twig':'mock/edit.html.twig', ['kind'=>$kind,'filters'=>$filters,'errors'=>$errors,'rows'=>array_reverse($rows),'data'=>$data,'goals'=>$this->user()->getMeasurementGoals()[$kind] ?? []]);
-    }
-
-    #[Route('/pomiary/{kind}/cele', name: 'app_measurement_goals', requirements: ['kind'=>'cisnienie|tetno'], methods: ['POST'])]
-    public function goals(string $kind, Request $r): Response
-    {
-        $this->csrf($r,'goals_'.$kind);
-        $goals = $this->user()->getMeasurementGoals();
-        $values = [];
-        foreach ($kind==='tetno'?['pulse'=>[20,300]]:['sys'=>[40,300],'dia'=>[20,200]] as $key=>[$min,$max]) {
-            $v = $r->request->getString($key);
-            if ($v === '') continue;
-            if (filter_var($v,FILTER_VALIDATE_INT,['options'=>['min_range'=>$min,'max_range'=>$max]])===false) { $this->addFlash('error','Nieprawidłowa wartość celu.'); return $this->redirectToRoute('app_mock_chart',['kind'=>$kind]); }
-            $values[$key]=(int)$v;
+        if (!$user instanceof Uzytkownik) {
+            throw $this->createAccessDeniedException();
         }
-        if (isset($values['sys'],$values['dia']) && $values['sys'] <= $values['dia']) $this->addFlash('error','Cel skurczowy musi być większy od rozkurczowego.');
-        else { $goals[$kind]=$values; $this->user()->setMeasurementGoals($goals); $this->em->flush(); $this->addFlash('success', 'Wartości docelowe zostały zapisane.'); }
-        return $this->redirectToRoute('app_mock_chart',['kind'=>$kind]);
+
+        $parametry = ['kind' => $kind];
+
+        $repozytorium = $kind === 'tetno'
+            ? $pomiaryTetna
+            : $pomiaryCisnienia;
+
+        $widok = WidokWykresu::rozpoznaj(
+            $request->query->get('widok'),
+            $kind === 'cisnienie'
+        );
+
+        $ostatniPomiar = $repozytorium->findOneBy(
+            ['uzytkownik_id' => $user->getId()],
+            [
+                'data_pomiaru' => 'DESC',
+                'id' => 'DESC'
+            ]
+        );
+
+        $ostatniaData = $ostatniPomiar?->getDataPomiaru();
+
+        $kotwica = ZakresDat::odczytajDzien(
+            $request->query->get('dzien')
+        )
+            ?? ZakresDat::odczytajDzien(
+            $request->query->get('do')
+        )
+            ?? ZakresDat::odczytajDzien(
+            $request->query->get('od')
+        )
+            ?? (
+            $ostatniaData
+                ? \DateTimeImmutable::createFromInterface(
+                $ostatniaData
+            )->setTime(0, 0)
+                : new \DateTimeImmutable('today')
+            );
+
+        $zakres = $widok !== null
+            ? WidokWykresu::zakres($widok, $kotwica)
+            : ZakresDat::zPol(
+                $request->query->get('od'),
+                $request->query->get('do')
+            );
+
+        $parametry['zakres'] = $zakres;
+        $parametry['widok'] = $widok;
+        $parametry['dzien'] = $kotwica->format('Y-m-d');
+
+        $parametry['wstecz'] = $widok === null
+            ? null
+            : WidokWykresu::przesun(
+                $kotwica,
+                $widok,
+                -1
+            )->format('Y-m-d');
+
+        $parametry['naprzod'] = $widok === null
+            ? null
+            : WidokWykresu::przesun(
+                $kotwica,
+                $widok,
+                1
+            )->format('Y-m-d');
+
+        $wsteczZakres = $widok === null
+            ? $zakres->przesunOSwojaDlugosc(-1)
+            : null;
+
+        $naprzodZakres = $widok === null
+            ? $zakres->przesunOSwojaDlugosc(1)
+            : null;
+
+        $parametry['wsteczOd'] = $wsteczZakres?->odPole;
+        $parametry['wsteczDo'] = $wsteczZakres?->doPole;
+
+        $parametry['naprzodOd'] = $naprzodZakres?->odPole;
+        $parametry['naprzodDo'] = $naprzodZakres?->doPole;
+
+        $pomiary = [];
+
+        if ($zakres->poprawny()) {
+
+            $qb = $repozytorium->createQueryBuilder('p')
+                ->andWhere('p.uzytkownik_id = :owner')
+                ->setParameter('owner', $user->getId())
+                ->orderBy('p.data_pomiaru', 'ASC')
+                ->addOrderBy('p.id', 'ASC');
+
+            if ($zakres->od !== null) {
+                $qb->andWhere('p.data_pomiaru >= :od')
+                    ->setParameter('od', $zakres->od);
+            }
+
+            if ($zakres->do !== null) {
+                $qb->andWhere('p.data_pomiaru <= :do')
+                    ->setParameter('do', $zakres->do);
+            }
+
+            $pomiary = $qb->getQuery()->getResult();
+        }
+
+        $query = $request->query->all();
+
+        $profil = $query['profil'] ?? null;
+
+        if (
+            !is_string($profil) ||
+            !isset(self::PROFILE_REFERENCYJNE[$profil])
+        ) {
+            $profil = self::DOMYSLNY_PROFIL;
+        }
+
+        $referencje =
+            self::PROFILE_REFERENCYJNE[$profil][$kind];
+
+        $serie = array_keys($referencje);
+
+        $parametry['profile'] =
+            self::PROFILE_REFERENCYJNE;
+
+        $parametry['profil'] = $profil;
+
+        $parametry['domyslnyProfil'] =
+            self::DOMYSLNY_PROFIL;
+
+        $ukryte = is_string($query['ukryte'] ?? null)
+            ? explode(',', $query['ukryte'])
+            : [];
+
+        $parametry['ukryte'] = array_values(
+            array_intersect($serie, $ukryte)
+        );
+
+        $parametry['referencje'] = $referencje;
+
+        $parametry['serie'] = $kind === 'tetno'
+            ? [
+                'pulse' => WykresTetna::zPomiarow(
+                    $pomiary,
+                    $widok,
+                    array_values($referencje)
+                )
+            ]
+            : WykresCisnienia::zPomiarow(
+                $pomiary,
+                $widok,
+                array_values($referencje)
+            );
+
+        return $this->render(
+            'mock/chart.html.twig',
+            $parametry
+        );
     }
 
-    #[Route('/pomiary/{kind}/eksport', name: 'app_measurement_export', requirements: ['kind'=>'cisnienie|tetno'], methods: ['GET'])]
-    public function export(string $kind): Response
+    #[Route(
+        '/pomiary/{kind}/edycja',
+        name: 'app_mock_edit',
+        requirements: ['kind' => 'cisnienie|tetno'],
+        methods: ['GET']
+    )]
+    public function edit(string $kind): Response
     {
-        $rows=$this->rows($kind);
-        return new StreamedResponse(function() use ($rows,$kind) {
-            $out=fopen('php://output','w');
-            fputcsv($out,$kind==='tetno'?['Data','Tetno']:['Data','Skurczowe','Rozkurczowe'],';','"','');
-            foreach ($rows as $p) fputcsv($out,array_merge([$p->getDataPomiaru()->format('Y-m-d H:i')],$kind==='tetno'?[$p->getTetno()]:[$p->getCisnienieSkurczowe(),$p->getCisnienieRozkurczowe()]),';','"','');
-            fclose($out);
-        },200,['Content-Type'=>'text/csv; charset=UTF-8','Content-Disposition'=>'attachment; filename="pomiary-'.$kind.'.csv"']);
+        return $this->render(
+            'mock/edit.html.twig',
+            ['kind' => $kind]
+        );
     }
 }
