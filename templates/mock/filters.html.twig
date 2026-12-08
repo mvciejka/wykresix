@@ -1,0 +1,9 @@
+{% set route = app.request.attributes.get('_route') %}
+{% set groups = kind == 'tetno' ? {pulse:'Tętno'} : {sys:'Skurczowe',dia:'Rozkurczowe'} %}
+<button type="button" data-dialog="measurement-filters" class="button-secondary">Filtruj pomiary</button>
+{% for error in errors %}<p role="alert" class="filter-error">{{ error }}</p>{% endfor %}
+{% for key,label in {from:'Data od',to:'Data do'} %}{% if filters[key] %}<a class="filter-chip" href="{{ path(route, filters|merge({kind:kind})|merge({(key):''})) }}">{{ label }}: {{ filters[key] }} ×</a>{% endif %}{% endfor %}
+{% for key,label in groups %}{% for suffix in ['Min','Max'] %}{% set field=key~suffix %}{% if filters[field] != '' %}<a class="filter-chip" href="{{ path(route, filters|merge({kind:kind})|merge({(field):''})) }}">{{ label }} {{ suffix }}: {{ filters[field] }} ×</a>{% endif %}{% endfor %}{% endfor %}
+<dialog id="measurement-filters" class="filters"><form method="get" action="{{ path(route,{kind:kind}) }}"><h2>Filtry pomiarów</h2><p>Wybierz jedno lub kilka kryteriów.</p><div class="filter-grid"><label>Data od<input type="date" name="from" value="{{ filters.from }}"></label><label>Data do<input type="date" name="to" value="{{ filters.to }}"></label></div>
+        {% for key,label in groups %}<h3>{{ label }}</h3><div class="filter-grid"><label>Od<input type="number" min="0" max="300" name="{{ key }}Min" value="{{ filters[key~'Min'] }}"></label><label>Do<input type="number" min="0" max="300" name="{{ key }}Max" value="{{ filters[key~'Max'] }}"></label></div>{% endfor %}
+        <button>Zastosuj filtry</button><a class="button-secondary" href="{{ path(route,{kind:kind}) }}">Wyczyść filtry</a><button type="button" class="text-button" data-close-dialog>Anuluj</button></form></dialog>

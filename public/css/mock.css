@@ -337,3 +337,219 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 @media (prefers-reduced-motion: no-preference) {
     a, button { transition: background-color .15s; }
 }
+
+
+.mock-status {
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    border: 1px solid #a9cdb6;
+    border-radius: 14px;
+    background: #eff8f2;
+    color: #15583f;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.mock-status-error {
+    margin: 16px 0;
+    padding: 14px 16px;
+    border: 1px solid #e3a5a5;
+    border-radius: 14px;
+    background: #fdf0f0;
+    color: #a12626;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.when-field {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.when-field input[type="date"],
+.when-field input[type="time"] {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    color: inherit;
+    box-sizing: border-box;
+}
+
+.value-box {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.value-box input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 29px;
+    font-weight: 600;
+    box-sizing: border-box;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.value-box input::placeholder {
+    color: #64748b;
+    opacity: 1;
+}
+
+.value-box input::-webkit-inner-spin-button,
+.value-box input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.when-field:focus-within,
+.value-box:focus-within {
+    border-color: #345fc7;
+    box-shadow: 0 0 0 2px rgba(52, 95, 199, 0.12);
+}
+
+@media (max-width: 380px) {
+
+    .when-field {
+        padding: 8px;
+        gap: 5px;
+    }
+
+    .value-box {
+        padding: 0 10px;
+        gap: 5px;
+    }
+
+    .value-box input[type="number"] {
+        font-size: 24px;
+    }
+
+    .value-box small {
+        font-size: 13px;
+    }
+}
+
+.reading-number {
+    flex: 1;
+    min-width: 0;
+    color: #19283f;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.reading-value {
+    min-height: 58px;
+}
+
+.reading-value small {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.empty-history {
+    padding: 24px 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #ffffff;
+    text-align: center;
+}
+
+.empty-history h3 {
+    margin: 0 0 10px;
+    color: #19283f;
+    font-size: 18px;
+}
+
+.empty-history p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.button-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.button-primary:hover {
+    background: var(--primary-hover);
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.filter-grid label {
+    min-width: 0;
+    font-size: 14px;
+}
+
+.filters input[type="date"],
+.filters input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #f6f8fc;
+    color: #19283f;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.filters input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(53, 99, 217, 0.12);
+}
+
+.filter-reset {
+    margin-top: 12px;
+}
+
+.filter-summary a {
+    display: block;
+    margin-top: 8px;
+    font-weight: 600;
+}
+
+.filters {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+}
+
+@media (max-width: 380px) {
+
+    .reading-number {
+        font-size: 20px;
+    }
+
+    .reading-value small {
+        font-size: 12px;
+    }
+
+    .filter-grid {
+        gap: 12px 8px;
+    }
+
+    .filters {
+        padding: 18px;
+    }
+}

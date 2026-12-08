@@ -1,3 +1,10 @@
+const chart = document.querySelector('.chart-card');
+document.querySelectorAll('[data-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const on = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', String(on));
+        chart?.classList.toggle('is-off-' + button.dataset.toggle, !on);
+    });
 document.querySelectorAll('[data-mock-form]').forEach((form) => {
     form.addEventListener('submit', (event) => {
         event.preventDefault();
