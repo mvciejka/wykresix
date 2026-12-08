@@ -26,6 +26,7 @@ services:
       - php
 
   # docker compose run --rm test
+  # Konto test@test.pl: po kilka pomiarów tętna i ciśnienia dziennie, dwa miesiące przed i po dzisiaj.
   test:
     profiles: ["test"]
     build:
