@@ -163,6 +163,8 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     background: #eff8f2;
     color: #15583f;
 }
+.mock-status.is-error { border-color: #d88a8a; background: #fff0f0; color: #8e2020; }
+.pulse-count { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
 
 .chart-card { border: 1px solid var(--border); border-radius: 14px; background: #fff; overflow: hidden; }
 .chart-card svg { display: block; width: 100%; height: auto; }
@@ -301,6 +303,13 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .history-tools h2 { flex: 1; margin: 0; font-size: 16px; }
 .history { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .reading { padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+.reading-form { display: flex; flex-direction: column; gap: 10px; }
+.edit-date { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+.edit-date input { min-height: 46px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.row-actions, .delete-form { margin-top: 8px; }
+.small-button, .delete-button { min-height: 44px; }
+.delete-button { border: 1px solid #edcccc; background: #fff; color: #8e2020; }
+.delete-button:hover { background: #fff0f0; }
 .reading p { margin: 0 0 10px; color: var(--muted); font-size: 16px; }
 .reading-value { background: #f6f8fc; border-radius: 8px; }
 .reading-value input { font-size: 20px; font-weight: 600; }
