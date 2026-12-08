@@ -32,7 +32,7 @@
 
                 <span>
                     Ostatni pomiar ·
-                    {{ last.dataPomiaru|date('d.m.Y, H:i') }}
+                    {{ last.dataPomiaru|date('d.m, H:i') }}
                 </span>
 
                 <strong>
@@ -130,7 +130,6 @@
                         <input type="number"
                                name="pulse"
                                value="{{ values.pulse|default('') }}"
-                               placeholder="72"
                                min="30"
                                max="250"
                                step="1"
@@ -155,7 +154,6 @@
                         <input type="number"
                                name="sys"
                                value="{{ values.sys|default('') }}"
-                               placeholder="120"
                                min="40"
                                max="300"
                                step="1"
@@ -178,7 +176,6 @@
                         <input type="number"
                                name="dia"
                                value="{{ values.dia|default('') }}"
-                               placeholder="80"
                                min="20"
                                max="200"
                                step="1"
@@ -202,10 +199,14 @@
                 Dodaj
             </button>
 
-            <a class="button-secondary"
-               href="{{ path('app_mock_edit', {kind: kind}) }}">
-                Historia pomiarów
-            </a>
+            {% if not pulse %}
+
+                <a class="button-secondary"
+                   href="{{ path('app_mock_edit', {kind: kind}) }}">
+                    Historia pomiarów
+                </a>
+
+            {% endif %}
 
             <a class="button-secondary"
                href="{{ path('app_home') }}">
