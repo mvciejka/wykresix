@@ -78,6 +78,16 @@ document.querySelectorAll('[data-measurement-form], [data-measurement-filters]')
     });
 });
 
+document.querySelectorAll('[data-filter-toggle]').forEach((button) => {
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    if (!panel) return;
+    button.addEventListener('click', () => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+    });
+});
+
 document.querySelectorAll('[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (event) => {
         if (!event.defaultPrevented && !window.confirm(form.dataset.confirm)) event.preventDefault();

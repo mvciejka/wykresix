@@ -23,25 +23,6 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class MockController extends AbstractController
 {
-    private const DOMYSLNY_PROFIL = 'sredni';
-    private const PROFILE_REFERENCYJNE = [
-        'mlody' => [
-            'etykieta' => 'Osoba młoda',
-            'tetno' => ['pulse' => 70],
-            'cisnienie' => ['systolic' => 115, 'diastolic' => 75],
-        ],
-        'sredni' => [
-            'etykieta' => 'Osoba w średnim wieku',
-            'tetno' => ['pulse' => 75],
-            'cisnienie' => ['systolic' => 120, 'diastolic' => 80],
-        ],
-        'starszy' => [
-            'etykieta' => 'Osoba starsza',
-            'tetno' => ['pulse' => 80],
-            'cisnienie' => ['systolic' => 125, 'diastolic' => 85],
-        ],
-    ];
-
     public function __construct(
         private readonly PomiarTetnaRepository $pomiaryTetna,
         private readonly PomiarCisnieniaRepository $pomiaryCisnienia,
@@ -99,12 +80,12 @@ final class MockController extends AbstractController
     }
 
     #[Route('/pomiary/{kind}/wykres', name: 'app_mock_chart', requirements: ['kind' => 'cisnienie|tetno'], methods: ['GET'])]
-    public function chart(string $kind, Request $request): Response
+    public function chart(string $kind, Request $request, #[CurrentUser] Uzytkownik $user): Response
     {
         $parametry = ['kind' => $kind];
         $repozytorium = $this->repozytorium($kind);
         $query = $request->query->all();
-        $widok = WidokWykresu::rozpoznaj($query['widok'] ?? null, $kind === 'cisnienie');
+        $widok = WidokWykresu::rozpoznaj($query['widok'] ?? null);
         $kotwica = ZakresDat::odczytajDzien($query['dzien'] ?? null)
             ?? ZakresDat::odczytajDzien($query['do'] ?? null)
             ?? ZakresDat::odczytajDzien($query['od'] ?? null)
@@ -125,17 +106,9 @@ final class MockController extends AbstractController
         $parametry['naprzodOd'] = $naprzodZakres?->odPole;
         $parametry['naprzodDo'] = $naprzodZakres?->doPole;
         $pomiary = $filtry->poprawne() ? $repozytorium->findWZakresie($zakres->od, $zakres->do, $filtry->granice) : [];
-        $profil = $query['profil'] ?? null;
-        if (!is_string($profil) || !isset(self::PROFILE_REFERENCYJNE[$profil])) {
-            $profil = self::DOMYSLNY_PROFIL;
-        }
-
-        $referencje = self::PROFILE_REFERENCYJNE[$profil][$kind];
+        $referencje = $user->referencjeWykresu($kind);
         $serie = array_keys($referencje);
         $przelaczniki = [...$serie, ...array_map(static fn (string $id): string => 'ref_'.$id, $serie)];
-        $parametry['profile'] = self::PROFILE_REFERENCYJNE;
-        $parametry['profil'] = $profil;
-        $parametry['domyslnyProfil'] = self::DOMYSLNY_PROFIL;
         $ukryte = is_string($query['ukryte'] ?? null) ? explode(',', $query['ukryte']) : [];
         $parametry['ukryte'] = array_values(array_intersect($przelaczniki, $ukryte));
         $parametry['referencje'] = $referencje;

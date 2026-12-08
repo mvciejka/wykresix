@@ -507,6 +507,22 @@ final class AccountTest extends WebTestCase
         self::assertSelectorTextContains('.notice-success', 'Wartości referencyjne zostały zapisane.');
         self::assertInputValueSame('pulse', '90');
 
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->insert('pomiar_tetna', ['uzytkownik_id' => $user->getId(), 'tetno' => 72, 'data_pomiaru' => '2026-12-08 10:00:00']);
+        $connection->insert('pomiar_cisnienia', [
+            'uzytkownik_id' => $user->getId(),
+            'cisnienie_skurczowe' => 128,
+            'cisnienie_rozkurczowe' => 82,
+            'data_pomiaru' => '2026-12-08 10:00:00',
+        ]);
+        $this->client->request('GET', '/pomiary/tetno/wykres');
+        self::assertSelectorExists('[data-reference="90"]');
+        self::assertSelectorNotExists('[data-reference="75"]');
+        $this->client->request('GET', '/pomiary/cisnienie/wykres');
+        self::assertSelectorExists('[data-reference="130"]');
+        self::assertSelectorExists('[data-reference="85"]');
+        self::assertSelectorNotExists('[data-reference="120"]');
+
         $this->client->request('GET', '/konto');
         $this->client->submitForm('Zapisz wartości referencyjne', [
             'pulse' => '10',

@@ -1,0 +1,25 @@
+{% set widokAktywny = widok|default(null) %}
+{% set parametryWidoku = widokAktywny ? {widok: widokAktywny, dzien: dzien} : {} %}
+{% set kryteria = [] %}
+{% for kryterium in filtry.kryteria %}
+    {% if not (widokAktywny and kryterium.klucz in ['od', 'do']) %}
+        {% set kryteria = kryteria|merge([kryterium]) %}
+    {% endif %}
+{% endfor %}
+{% if kryteria %}
+    <ul class="filter-chips" aria-label="Aktywne filtry">
+        {% for kryterium in kryteria %}
+            {% set zostaja = filtry.bez(kryterium.klucz) %}
+            {% if widokAktywny %}
+                {% set zostaja = zostaja|filter((wartosc, klucz) => klucz not in ['od', 'do']) %}
+            {% endif %}
+            <li>
+                <a data-chart-view href="{{ path(route, {kind: kind}|merge(parametryWidoku)|merge(opcjeWidoku|default({}))|merge(zostaja)|filter(wartosc => wartosc != '')) }}"
+                   aria-label="Usuń filtr: {{ kryterium.etykieta }}">
+                    <span>{{ kryterium.etykieta }}</span>
+                    <span aria-hidden="true">×</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

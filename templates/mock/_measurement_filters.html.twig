@@ -2,6 +2,11 @@
     {% for name, wartosc in opcjeWidoku %}
         <input type="hidden" name="{{ name }}"{% if name == 'ukryte' %} data-hidden-series{% endif %} value="{{ wartosc }}"{% if wartosc is empty %} disabled{% endif %}>
     {% endfor %}
+    {% if pokazTytul|default(false) %}
+        <div class="filter-sheet-head">
+            <h2>Filtry pomiarów</h2>
+        </div>
+    {% endif %}
     {% set dateError = filtry.zakres.blad %}
     {% include 'mock/_form_notice.html.twig' with {invalid: not filtry.poprawne} only %}
     <fieldset class="filter-group" data-range-from="od" data-range-to="do">
@@ -34,8 +39,10 @@
             </div>
         </fieldset>
     {% endfor %}
-    <div class="measurement-actions">
+    <div class="measurement-actions filter-actions">
         <button type="submit">{{ submitLabel }}</button>
-        <a class="button-secondary" href="{{ path(route, {kind: kind}|merge(opcjeWidoku|filter(value => value is not empty))) }}" data-chart-view>Wyczyść filtry</a>
+        {% set widokAktywny = widok|default(null) %}
+        {% set parametryWidoku = widokAktywny ? {widok: widokAktywny, dzien: dzien} : {} %}
+        <a class="button-secondary" href="{{ path(route, {kind: kind}|merge(parametryWidoku)|merge(opcjeWidoku|filter(value => value != ''))) }}" data-chart-view>Wyczyść filtry</a>
     </div>
 </form>

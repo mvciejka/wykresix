@@ -1,133 +1,118 @@
 {% extends 'mock/layout.html.twig' %}
 {% set pulse = kind == 'tetno' %}
+{% set ustawieniaSerii = ukryte ? {ukryte: ukryte|join(',')} : {} %}
+{% set opcjeWidoku = ustawieniaSerii|merge({ukryte: ukryte|join(',')}) %}
+{% set ustawienia = ustawieniaSerii|merge(filtry.wartosci) %}
+{% set wszystkieUkryte = serie|keys|filter(id => id not in ukryte) is empty %}
+{% set filtryOtwarte = not filtry.poprawne %}
 {% block title %}{{ pulse ? 'Wykres tętna' : 'Wykres ciśnienia' }} — Wykresix{% endblock %}
 {% block body %}
     <header class="screen-head">
         {% include 'mock/_back.html.twig' %}
         <h1>{{ pulse ? 'Wykres tętna' : 'Wykres ciśnienia' }}</h1>
+        <button type="button" class="icon-button{{ filtry.parametry ? ' is-active' : '' }}" data-filter-toggle
+                aria-expanded="{{ filtryOtwarte ? 'true' : 'false' }}" aria-controls="measurement-filters"
+                aria-label="Filtry pomiarów">
+            <img src="{{ app.request.basePath }}/images/mock/filter.svg" width="24" height="24" alt="">
+        </button>
     </header>
     <div class="screen-body chart-screen">
         {% set etykiety = {pulse: 'Tętno', systolic: 'Skurczowe', diastolic: 'Rozkurczowe'} %}
-        {% set ustawieniaSerii = ukryte ? {ukryte: ukryte|join(',')} : {} %}
-        {% set opcjeWidoku = profil == domyslnyProfil ? ustawieniaSerii : ustawieniaSerii|merge({profil: profil}) %}
-        {% set ustawienia = opcjeWidoku|merge(filtry.wartosci) %}
-        {% set wszystkieUkryte = serie|keys|filter(id => id not in ukryte) is empty %}
-        <nav class="view-switch{{ pulse ? '' : ' with-year' }}" aria-label="Widok wykresu">
-            {% set widoki = [
+        {% include 'mock/_filter_chips.html.twig' with {route: 'app_mock_chart', opcjeWidoku: opcjeWidoku} %}
+        <div id="measurement-filters" class="filter-sheet"{% if not filtryOtwarte %} hidden{% endif %}>
+            {% include 'mock/_measurement_filters.html.twig' with {
+                route: 'app_mock_chart',
+                opcjeWidoku: opcjeWidoku,
+                submitLabel: 'Zastosuj filtry',
+                pokazTytul: true
+            } %}
+        </div>
+        <nav class="view-switch" aria-label="Widok wykresu">
+            {% for pozycja in [
                 {id: 'dzien', etykieta: 'Dzień'},
                 {id: 'tydzien', etykieta: 'Tydzień'},
                 {id: 'miesiac', etykieta: 'Miesiąc'}
             ] %}
-            {% if not pulse %}
-                {% set widoki = widoki|merge([{id: 'rok', etykieta: 'Rok'}]) %}
-            {% endif %}
-            {% for pozycja in widoki %}
                 <a data-chart-view class="view-button{{ widok == pozycja.id ? ' is-active' : '' }}"
                    href="{{ path('app_mock_chart', {kind: kind, widok: pozycja.id, dzien: dzien}|merge(ustawienia)) }}"
                    {% if widok == pozycja.id %}aria-current="true"{% endif %}>{{ pozycja.etykieta }}</a>
             {% endfor %}
         </nav>
-        <details class="chart-profiles">
-            <summary>
-                Profil demonstracyjny
-                <span>{{ profile[profil].etykieta }}</span>
-            </summary>
-            {% set zakresProfilu = widok
-                ? {widok: widok, dzien: dzien}
-                : {od: zakres.odPole, do: zakres.doPole}|filter(wartosc => wartosc is not empty)
-            %}
-            <ul aria-label="Profile wartości referencyjnych">
-                {% for id, opcja in profile %}
-                    {% set parametryProfilu = {kind: kind}|merge(zakresProfilu, ustawieniaSerii, filtry.wartosci) %}
-                    {% if id != domyslnyProfil %}
-                        {% set parametryProfilu = parametryProfilu|merge({profil: id}) %}
-                    {% endif %}
-                    <li>
-                        <a data-chart-view href="{{ path('app_mock_chart', parametryProfilu) }}"{% if id == profil %} aria-current="true"{% endif %}>
-                            {{ opcja.etykieta }}
-                            <span>{{ pulse ? opcja.tetno.pulse ~ ' uderzeń/min' : opcja.cisnienie.systolic ~ '/' ~ opcja.cisnienie.diastolic ~ ' mmHg' }}</span>
-                        </a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </details>
         {% set wykres = serie|first %}
-        {% if not filtry.poprawne %}
-            <p class="chart-empty" role="status">Popraw kryteria filtrowania pod wykresem.</p>
-        {% elseif wykres.pusty %}
-            <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
-        {% else %}
-            <div class="chart-card" id="chart-plot">
-                <p class="chart-unit">{{ pulse ? 'uderzenia/min' : 'mmHg' }}</p>
-                <svg viewBox="0 0 374 300" aria-labelledby="chart-title">
-                    <title id="chart-title">{{ pulse ? 'Zapisane pomiary tętna' : 'Zapisane pomiary ciśnienia' }}</title>
-                    {% for kreska in wykres.podzialka %}
-                        <text class="axis" x="8" y="{{ kreska.yTekst }}">{{ kreska.etykieta }}</text>
-                        <line class="grid" x1="64" y1="{{ kreska.y }}" x2="326" y2="{{ kreska.y }}"/>
-                    {% endfor %}
-                    {% for punkt in wykres.punkty %}
-                        {% if punkt.pokazDate %}
-                            <text class="axis date" x="{{ punkt.x }}" y="268" text-anchor="{{ punkt.kotwica }}">{{ punkt.data }}</text>
+        <div class="chart-card" id="chart-plot">
+            <p class="chart-unit">{{ pulse ? 'uderzenia/min' : 'mmHg' }}</p>
+            {% if not filtry.poprawne %}
+                <p class="chart-empty" role="status">Popraw kryteria filtrowania.</p>
+            {% elseif wykres.pusty %}
+                <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
+            {% endif %}
+            <svg viewBox="0 0 374 300" aria-labelledby="chart-title">
+                <title id="chart-title">{{ pulse ? 'Zapisane pomiary tętna' : 'Zapisane pomiary ciśnienia' }}</title>
+                {% for kreska in wykres.podzialka %}
+                    <text class="axis" x="8" y="{{ kreska.yTekst }}">{{ kreska.etykieta }}</text>
+                    <line class="grid" x1="64" y1="{{ kreska.y }}" x2="326" y2="{{ kreska.y }}"/>
+                {% endfor %}
+                {% for punkt in wykres.punkty %}
+                    {% if punkt.pokazDate %}
+                        <text class="axis date" x="{{ punkt.x }}" y="268" text-anchor="{{ punkt.kotwica }}">{{ punkt.data }}</text>
+                    {% endif %}
+                {% endfor %}
+                {% for id, seria in serie %}
+                    <g data-series="ref_{{ id }}"{% if ('ref_' ~ id) in ukryte %} class="is-hidden"{% endif %}>
+                        {% set y = seria.pozycjaY(referencje[id]) %}
+                        <line class="reference-line" x1="64" x2="330" y1="{{ y }}" y2="{{ y }}" data-reference="{{ referencje[id] }}">
+                            <title>Wartość referencyjna — {{ etykiety[id] }}: {{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</title>
+                        </line>
+                        <g aria-hidden="true">
+                            <rect class="reference-badge" x="333" y="{{ y - 10 }}" width="36" height="20" rx="6"/>
+                            <text class="reference-value" x="351" y="{{ y + 5 }}" text-anchor="middle">{{ referencje[id] }}</text>
+                        </g>
+                    </g>
+                {% endfor %}
+                {% for id, seria in serie %}
+                    <g data-series="{{ id }}"{% if id in ukryte %} class="is-hidden"{% endif %} aria-label="{{ etykiety[id] }}">
+                        {% if seria.linia %}
+                            <polyline class="series {{ id }}" points="{{ seria.linia }}"/>
                         {% endif %}
-                    {% endfor %}
-                    {% for id, seria in serie %}
-                        <g data-series="ref_{{ id }}"{% if ('ref_' ~ id) in ukryte %} class="is-hidden"{% endif %}>
-                            {% set y = seria.pozycjaY(referencje[id]) %}
-                            <line class="reference-line" x1="64" x2="330" y1="{{ y }}" y2="{{ y }}" data-reference="{{ referencje[id] }}">
-                                <title>Wartość referencyjna — {{ etykiety[id] }}: {{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</title>
-                            </line>
-                            <g aria-hidden="true">
-                                <rect class="reference-badge" x="333" y="{{ y - 10 }}" width="36" height="20" rx="6"/>
-                                <text class="reference-value" x="351" y="{{ y + 5 }}" text-anchor="middle">{{ referencje[id] }}</text>
-                            </g>
-                        </g>
-                    {% endfor %}
-                    {% for id, seria in serie %}
-                        <g data-series="{{ id }}"{% if id in ukryte %} class="is-hidden"{% endif %} aria-label="{{ etykiety[id] }}">
-                            {% if seria.linia %}
-                                <polyline class="series {{ id }}" points="{{ seria.linia }}"/>
+                        {% for punkt in seria.punkty %}
+                            <circle class="point {{ id }}" {% if pulse %}data-tetno="{{ punkt.wartosc }}"{% endif %} data-czas="{{ punkt.czas }}" cx="{{ punkt.x }}" cy="{{ punkt.y }}" r="{{ punkt.promien }}">
+                                <title>{{ etykiety[id] }}, {{ punkt.czas|date('d.m.Y H:i') }}, {{ punkt.wartosc }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</title>
+                            </circle>
+                            {% if punkt.pokazWartosc %}
+                                <text class="point-value" x="{{ punkt.x }}" y="{{ punkt.yWartosci }}" text-anchor="{{ punkt.kotwica }}">{{ punkt.wartosc }}</text>
                             {% endif %}
-                            {% for punkt in seria.punkty %}
-                                <circle class="point {{ id }}" {% if pulse %}data-tetno="{{ punkt.wartosc }}"{% endif %} data-czas="{{ punkt.czas }}" cx="{{ punkt.x }}" cy="{{ punkt.y }}" r="{{ punkt.promien }}">
-                                    <title>{{ etykiety[id] }}, {{ punkt.czas|date('d.m.Y H:i') }}, {{ punkt.wartosc }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</title>
-                                </circle>
-                                {% if punkt.pokazWartosc %}
-                                    <text class="point-value" x="{{ punkt.x }}" y="{{ punkt.yWartosci }}" text-anchor="{{ punkt.kotwica }}">{{ punkt.wartosc }}</text>
-                                {% endif %}
-                            {% endfor %}
-                        </g>
-                    {% endfor %}
-                </svg>
+                        {% endfor %}
+                    </g>
+                {% endfor %}
+            </svg>
+        </div>
+        <fieldset class="chart-legend">
+            <legend>Legenda</legend>
+            <div class="series-toggles">
+                {% for id in serie|keys %}
+                    {% set refId = 'ref_' ~ id %}
+                    <div class="legend-series">
+                        <button type="button" class="series-toggle" data-toggle="{{ id }}" data-measurement-toggle
+                                aria-pressed="{{ id in ukryte ? 'false' : 'true' }}" aria-controls="chart-plot">
+                            <span class="tick" aria-hidden="true"></span>
+                            <span class="legend-line {{ id }}" aria-hidden="true"></span>
+                            {{ etykiety[id] }}
+                        </button>
+                        <button type="button" class="series-toggle legend-reference" data-toggle="{{ refId }}"
+                                aria-pressed="{{ refId in ukryte ? 'false' : 'true' }}" aria-controls="chart-plot">
+                            <span class="tick" aria-hidden="true"></span>
+                            <span class="legend-line reference" aria-hidden="true"></span>
+                            <span>Wartość referencyjna <strong>{{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</strong><span class="sr-only"> ({{ etykiety[id] }})</span></span>
+                        </button>
+                    </div>
+                {% endfor %}
             </div>
-            <fieldset class="chart-legend">
-                <legend>Legenda</legend>
-                <div class="series-toggles">
-                    {% for id in serie|keys %}
-                        {% set refId = 'ref_' ~ id %}
-                        <div class="legend-series">
-                            <button type="button" class="series-toggle" data-toggle="{{ id }}" data-measurement-toggle
-                                    aria-pressed="{{ id in ukryte ? 'false' : 'true' }}" aria-controls="chart-plot">
-                                <span class="tick" aria-hidden="true"></span>
-                                <span class="legend-line {{ id }}" aria-hidden="true"></span>
-                                {{ etykiety[id] }}
-                            </button>
-                            <button type="button" class="series-toggle legend-reference" data-toggle="{{ refId }}"
-                                    aria-pressed="{{ refId in ukryte ? 'false' : 'true' }}" aria-controls="chart-plot">
-                                <span class="tick" aria-hidden="true"></span>
-                                <span class="legend-line reference" aria-hidden="true"></span>
-                                <span>Wartość referencyjna <strong>{{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</strong><span class="sr-only"> ({{ etykiety[id] }})</span></span>
-                            </button>
-                        </div>
-                    {% endfor %}
-                </div>
-            </fieldset>
-            <p class="chart-empty" data-no-visible-series role="status"{% if not wszystkieUkryte %} hidden{% endif %}>Włącz serię, aby wyświetlić pomiary.</p>
-        {% endif %}
+        </fieldset>
+        <p class="chart-empty chart-empty-note" data-no-visible-series role="status"{% if wykres.pusty or not wszystkieUkryte %} hidden{% endif %}>Włącz serię, aby wyświetlić pomiary.</p>
         {% set nazwyPrzesuniecia = {
             dzien: {wstecz: 'Poprzedni dzień', naprzod: 'Następny dzień'},
             tydzien: {wstecz: 'Poprzedni tydzień', naprzod: 'Następny tydzień'},
-            miesiac: {wstecz: 'Poprzedni miesiąc', naprzod: 'Następny miesiąc'},
-            rok: {wstecz: 'Poprzedni rok', naprzod: 'Następny rok'}
+            miesiac: {wstecz: 'Poprzedni miesiąc', naprzod: 'Następny miesiąc'}
         } %}
         <div class="shift-row">
             {% if widok %}
@@ -159,11 +144,6 @@
                 </span>
             {% endif %}
         </div>
-        {% include 'mock/_measurement_filters.html.twig' with {
-            route: 'app_mock_chart',
-            opcjeWidoku: opcjeWidoku|merge({ukryte: ukryte|join(',')}),
-            submitLabel: 'Pokaż zakres'
-        } %}
         <div class="screen-actions chart-exit">
             <a class="button-secondary" href="{{ path('app_mock_edit', {kind: kind}|merge(filtry.parametry)) }}">Historia pomiarów</a>
             <a class="button-secondary" href="{{ path('app_home') }}">Wyjdź</a>

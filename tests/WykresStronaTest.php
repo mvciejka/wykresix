@@ -62,7 +62,8 @@ final class WykresStronaTest extends WebTestCase
         $this->client->request('GET', '/pomiary/tetno/wykres?od=2020-01-01&do=2020-01-02');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Brak danych w wybranym zakresie dat.');
+        self::assertSelectorTextContains('#chart-plot .chart-empty', 'Brak danych w wybranym zakresie dat.');
+        self::assertSelectorExists('#chart-plot svg .grid');
         self::assertSelectorNotExists('[data-tetno]');
         self::assertStringNotContainsString('>72<', (string) $this->client->getResponse()->getContent());
     }
@@ -246,7 +247,7 @@ final class WykresStronaTest extends WebTestCase
         self::assertSelectorTextContains('.chart-legend', 'Wartość referencyjna 120 mmHg');
         self::assertCount(2, $crawler->filter('[data-series="systolic"] circle'));
 
-        $this->client->submit($crawler->selectButton('Pokaż zakres')->form([
+        $this->client->submit($crawler->selectButton('Zastosuj filtry')->form([
             'od' => '2026-11-13',
             'do' => '2026-11-13',
         ]));
@@ -265,31 +266,28 @@ final class WykresStronaTest extends WebTestCase
         self::assertSelectorExists('[data-series="diastolic"].is-hidden');
         self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="80"]');
 
-        $this->client->clickLink('Rok');
+        self::assertSelectorNotExists('a[href*="widok=rok"]');
+        self::assertSelectorNotExists('.chart-profiles');
+        $this->client->clickLink('Miesiąc');
 
         self::assertResponseIsSuccessful();
-        self::assertInputValueSame('od', '2026-01-01');
-        self::assertInputValueSame('do', '2026-12-31');
+        self::assertInputValueSame('od', '2026-11-01');
+        self::assertInputValueSame('do', '2026-11-30');
+        self::assertSelectorExists('[aria-label="Poprzedni miesiąc"]');
+        self::assertSelectorExists('[aria-label="Następny miesiąc"]');
         self::assertCount(2, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
+        self::assertSelectorExists('.view-button[aria-current="true"][href*="widok=miesiac"]');
+        self::assertSelectorExists('[data-series="ref_systolic"].is-hidden [data-reference="120"]');
+        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="80"]');
 
-        $this->client->click($this->client->getCrawler()->filter('.chart-profiles a[href*="profil=starszy"]')->link());
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.chart-profiles a[aria-current="true"]', 'Osoba starsza');
-        self::assertSelectorExists('.view-button[aria-current="true"][href*="widok=rok"]');
-        self::assertSelectorExists('[data-series="ref_systolic"].is-hidden [data-reference="125"]');
-        self::assertSelectorTextContains('[data-series="ref_systolic"] .reference-value', '125');
-        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="85"]');
-        self::assertSelectorTextContains('[data-series="ref_diastolic"] .reference-value', '85');
-
-        $this->client->submit($this->client->getCrawler()->selectButton('Pokaż zakres')->form([
+        $this->client->submit($this->client->getCrawler()->selectButton('Zastosuj filtry')->form([
             'od' => '2026-11-12',
             'do' => '2026-11-12',
         ]));
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-series="ref_systolic"].is-hidden [data-reference="125"]');
-        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="85"]');
+        self::assertSelectorExists('[data-series="ref_systolic"].is-hidden [data-reference="120"]');
+        self::assertSelectorExists('[data-series="ref_diastolic"]:not(.is-hidden) [data-reference="80"]');
     }
 
     public function testOsPozostajeWidocznaPoUkryciuWszystkichSerii(): void
@@ -312,12 +310,8 @@ final class WykresStronaTest extends WebTestCase
         self::assertGreaterThanOrEqual(62, $y);
         self::assertLessThan((float) $crawler->filter('[data-tetno="72"]')->attr('cy'), $y);
 
-        $this->client->click($crawler->filter('.chart-profiles a[href*="profil=mlody"]')->link());
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.chart-profiles summary', 'Osoba młoda');
-        self::assertSelectorExists('[data-series="ref_pulse"]:not(.is-hidden) [data-reference="70"]');
-        self::assertSelectorNotExists('[data-reference="75"]');
+        self::assertSelectorNotExists('.chart-profiles');
+        self::assertSelectorExists('[data-series="ref_pulse"]:not(.is-hidden) [data-reference="75"]');
     }
 
     private function createUser(string $email): Uzytkownik

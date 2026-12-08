@@ -120,6 +120,13 @@ final class PomiaryStronaTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
         self::assertSelectorExists('[data-series="systolic"] circle[data-czas="2020-06-11T09:00:00"]');
+        self::assertSelectorExists('[aria-label="Usuń filtr: Skurczowe od 130 mmHg"]');
+        self::assertSelectorExists('[aria-label="Usuń filtr: Rozkurczowe do 85 mmHg"]');
+        $this->client->click($this->client->getCrawler()->filter('[aria-label="Usuń filtr: Skurczowe od 130 mmHg"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
+        self::assertSelectorNotExists('[aria-label="Usuń filtr: Skurczowe od 130 mmHg"]');
+        self::assertSelectorExists('[aria-label="Usuń filtr: Rozkurczowe do 85 mmHg"]');
         $this->client->clickLink('Wyczyść filtry');
         self::assertCount(4, $this->client->getCrawler()->filter('[data-series="systolic"] circle'));
     }

@@ -5,9 +5,15 @@
 {% set kryteria = {kind: kind}|merge(filtry.parametry) %}
 {% block title %}{{ title }} — Wykresix{% endblock %}
 {% block body %}
+    {% set filtryOtwarte = filtry.parametry or not filtry.poprawne %}
     <header class="screen-head">
         {% include 'mock/_back.html.twig' %}
         <h1>{{ title }}</h1>
+        <button type="button" class="icon-button{{ filtry.parametry ? ' is-active' : '' }}" data-filter-toggle
+                aria-expanded="{{ filtryOtwarte ? 'true' : 'false' }}" aria-controls="measurement-filters"
+                aria-label="Filtry pomiarów">
+            <img src="{{ app.request.basePath }}/images/mock/filter.svg" width="24" height="24" alt="">
+        </button>
     </header>
     <div class="screen-body">
         <div class="history-tools">
@@ -18,10 +24,15 @@
             <a class="button-secondary" href="{{ path('app_mock_add', kryteria) }}">Dodaj pomiar</a>
             <a class="button-secondary" href="{{ path('app_mock_chart', kryteria) }}">Zobacz wykres</a>
         </div>
-        <details class="measurement-filter-panel"{% if filtry.parametry or not filtry.poprawne %} open{% endif %}>
-            <summary>Filtruj pomiary</summary>
-            {% include 'mock/_measurement_filters.html.twig' with {route: 'app_mock_edit', opcjeWidoku: {}, submitLabel: 'Zastosuj filtry'} %}
-        </details>
+        {% include 'mock/_filter_chips.html.twig' with {route: 'app_mock_edit', opcjeWidoku: {}} %}
+        <div id="measurement-filters" class="filter-sheet"{% if not filtryOtwarte %} hidden{% endif %}>
+            {% include 'mock/_measurement_filters.html.twig' with {
+                route: 'app_mock_edit',
+                opcjeWidoku: {},
+                submitLabel: 'Zastosuj filtry',
+                pokazTytul: true
+            } %}
+        </div>
 
         {% for message in app.flashes('success') %}<p class="mock-status" role="status">{{ message }}</p>{% endfor %}
         <ul class="history">

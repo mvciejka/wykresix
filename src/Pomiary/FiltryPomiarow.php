@@ -64,4 +64,39 @@ final class FiltryPomiarow
             static fn (string $wartosc): bool => $wartosc !== '',
         );
     }
+
+    /**
+     * @return list<array{klucz: string, etykieta: string}>
+     */
+    public function kryteria(): array
+    {
+        $wynik = [];
+        if ($this->zakres->od !== null && $this->zakres->odPole !== '') {
+            $wynik[] = ['klucz' => 'od', 'etykieta' => 'Data od '.$this->zakres->od->format('d.m.Y')];
+        }
+        if ($this->zakres->do !== null && $this->zakres->doPole !== '') {
+            $wynik[] = ['klucz' => 'do', 'etykieta' => 'Data do '.$this->zakres->do->format('d.m.Y')];
+        }
+        foreach ($this->pola as $pole) {
+            if (isset($this->wartosci[$pole['od']])) {
+                $wynik[] = ['klucz' => $pole['od'], 'etykieta' => sprintf('%s od %s %s', $pole['etykieta'], $this->wartosci[$pole['od']], $pole['jednostka'])];
+            }
+            if (isset($this->wartosci[$pole['do']])) {
+                $wynik[] = ['klucz' => $pole['do'], 'etykieta' => sprintf('%s do %s %s', $pole['etykieta'], $this->wartosci[$pole['do']], $pole['jednostka'])];
+            }
+        }
+
+        return $wynik;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function bez(string $klucz): array
+    {
+        $parametry = $this->parametry();
+        unset($parametry[$klucz]);
+
+        return $parametry;
+    }
 }
