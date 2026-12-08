@@ -1,0 +1,41 @@
+<form class="chart-range measurement-filters" method="get" action="{{ path(route, {kind: kind}) }}" novalidate data-measurement-filters>
+    {% for name, wartosc in opcjeWidoku %}
+        <input type="hidden" name="{{ name }}"{% if name == 'ukryte' %} data-hidden-series{% endif %} value="{{ wartosc }}"{% if wartosc is empty %} disabled{% endif %}>
+    {% endfor %}
+    {% set dateError = filtry.zakres.blad %}
+    {% include 'mock/_form_notice.html.twig' with {invalid: not filtry.poprawne} only %}
+    <fieldset class="filter-group" data-range-from="od" data-range-to="do">
+        <legend>Zakres dat</legend>
+        <div class="measurement-date-grid">
+            {% for name, etykieta in {od: 'Data od', do: 'Data do'} %}
+                <label>{{ etykieta }}
+                    <input type="date" name="{{ name }}" value="{{ name == 'od' ? filtry.zakres.odPole : filtry.zakres.doPole }}"
+                           data-validate aria-describedby="filter-{{ name }}-error"
+                           {% if name == 'do' and dateError %}aria-invalid="true"{% endif %}>
+                    <span class="field-error" id="filter-{{ name }}-error" data-error-for="{{ name }}"{% if name != 'do' or not dateError %} hidden{% endif %}>{{ name == 'do' ? dateError : '' }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    {% for pole in filtry.pola %}
+        <fieldset class="filter-group" data-range-from="{{ pole.od }}" data-range-to="{{ pole.do }}">
+            <legend>{{ pole.etykieta }} ({{ pole.jednostka }})</legend>
+            <div class="measurement-date-grid">
+                {% for name, etykieta in {(pole.od): 'Wartość od', (pole.do): 'Wartość do'} %}
+                    {% set blad = filtry.bledy[name]|default('') %}
+                    <label>{{ etykieta }}
+                        <input type="number" name="{{ name }}" value="{{ filtry.wartosci[name]|default('') }}"
+                               min="0" max="{{ constant('App\\Pomiary\\FiltryPomiarow::MAKS_WARTOSC') }}" step="1"
+                               data-validate
+                               aria-describedby="filter-{{ name }}-error"{% if blad %} aria-invalid="true"{% endif %}>
+                        <span class="field-error" id="filter-{{ name }}-error" data-error-for="{{ name }}"{% if not blad %} hidden{% endif %}>{{ blad }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+    {% endfor %}
+    <div class="measurement-actions">
+        <button type="submit">{{ submitLabel }}</button>
+        <a class="button-secondary" href="{{ path(route, {kind: kind}|merge(opcjeWidoku|filter(value => value is not empty))) }}" data-chart-view>Wyczyść filtry</a>
+    </div>
+</form>

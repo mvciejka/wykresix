@@ -2,9 +2,13 @@
 
 namespace App\Controller;
 
+use App\Entity\PomiarCisnienia;
 use App\Entity\PomiarTetna;
 use App\Entity\Uzytkownik;
+use App\Pomiary\DanePomiaru;
+use App\Pomiary\FiltryPomiarow;
 use App\Repository\PomiarCisnieniaRepository;
+use App\Repository\PomiarRepository;
 use App\Repository\PomiarTetnaRepository;
 use App\Wykres\WidokWykresu;
 use App\Wykres\WykresCisnienia;
@@ -38,49 +42,77 @@ final class MockController extends AbstractController
         ],
     ];
 
+    public function __construct(
+        private readonly PomiarTetnaRepository $pomiaryTetna,
+        private readonly PomiarCisnieniaRepository $pomiaryCisnienia,
+    ) {
+    }
+
     #[Route('/', name: 'app_home', methods: ['GET'])]
-    public function home(#[CurrentUser] Uzytkownik $user, PomiarTetnaRepository $measurements): Response
+    public function home(#[CurrentUser] Uzytkownik $user): Response
     {
-        return $this->render('mock/home.html.twig', ['pulseCount' => $measurements->count(['uzytkownik_id' => $user->getId()])]);
+        $wlasciciel = ['uzytkownik_id' => $user->getId()];
+
+        return $this->render('mock/home.html.twig', ['liczbyPomiarow' => [
+            'tetno' => $this->pomiaryTetna->count($wlasciciel),
+            'cisnienie' => $this->pomiaryCisnienia->count($wlasciciel),
+        ]]);
     }
 
     #[Route('/pomiary/{kind}/dodaj', name: 'app_mock_add', requirements: ['kind' => 'cisnienie|tetno'], methods: ['GET', 'POST'])]
-    public function add(string $kind, Request $request, #[CurrentUser] Uzytkownik $user, EntityManagerInterface $em, PomiarTetnaRepository $measurements): Response
+    public function add(string $kind, Request $request, #[CurrentUser] Uzytkownik $user, EntityManagerInterface $em): Response
     {
-        if ($kind === 'tetno' && $request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('pulse_add', (string) $request->request->get('_token'))) {
-                throw $this->createAccessDeniedException('Nieprawidłowy token formularza.');
-            }
-            [$value, $date, $errors] = $this->parsePulse($request);
-            if (!$errors) {
-                $em->persist((new PomiarTetna())->setUzytkownikId($user->getId())->setTetno($value)->setDataPomiaru($date));
+        $filtry = FiltryPomiarow::zZapytania($kind, $request->query->all());
+        $now = DanePomiaru::teraz();
+        $values = ['measured_date' => $now->format('Y-m-d'), 'measured_time' => $now->format('H:i')];
+        $errors = [];
+        if ($request->isMethod('POST')) {
+            $dane = $request->request->all();
+            $this->sprawdzToken($kind, 'add', $dane);
+            $wynik = DanePomiaru::sprawdz($kind, $dane);
+            if ($wynik['errors'] === []) {
+                $pomiar = $kind === 'tetno' ? new PomiarTetna() : new PomiarCisnienia();
+                $pomiar->setUzytkownikId($user->getId());
+                DanePomiaru::zapiszWartosci($pomiar, $wynik['values'], $wynik['date']);
+                $em->persist($pomiar);
                 $em->flush();
-                $this->addFlash('success', 'Pomiar tętna został zapisany.');
-                return $this->redirectToRoute('app_mock_edit', ['kind' => 'tetno']);
+                $this->addFlash('success', 'Pomiar został zapisany.');
+
+                return $this->redirectToRoute('app_mock_edit', ['kind' => $kind] + $filtry->parametry(), Response::HTTP_SEE_OTHER);
             }
-            return $this->render('mock/add.html.twig', ['kind' => $kind, 'errors' => $errors, 'values' => $request->request->all(), 'latest' => $measurements->findOneBy(['uzytkownik_id' => $user->getId()], ['data_pomiaru' => 'DESC'])]);
+            $values = $wynik['values'];
+            $errors = $wynik['errors'];
         }
-        return $this->render('mock/add.html.twig', ['kind' => $kind, 'latest' => $kind === 'tetno' ? $measurements->findOneBy(['uzytkownik_id' => $user->getId()], ['data_pomiaru' => 'DESC']) : null]);
+
+        return $this->render('mock/add.html.twig', [
+            'kind' => $kind,
+            'pola' => DanePomiaru::pola($kind),
+            'values' => $values,
+            'errors' => $errors,
+            'filtry' => $filtry,
+            'now' => $now,
+            'latest' => $this->repozytorium($kind)->findOneBy(
+                ['uzytkownik_id' => $user->getId()],
+                ['data_pomiaru' => 'DESC', 'id' => 'DESC'],
+            ),
+        ], new Response(status: $errors === [] ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/pomiary/{kind}/wykres', name: 'app_mock_chart', requirements: ['kind' => 'cisnienie|tetno'], methods: ['GET'])]
-    public function chart(
-        string $kind,
-        Request $request,
-        PomiarTetnaRepository $pomiaryTetna,
-        PomiarCisnieniaRepository $pomiaryCisnienia,
-    ): Response {
+    public function chart(string $kind, Request $request): Response
+    {
         $parametry = ['kind' => $kind];
-        $repozytorium = $kind === 'tetno' ? $pomiaryTetna : $pomiaryCisnienia;
-        $widok = WidokWykresu::rozpoznaj($request->query->get('widok'), $kind === 'cisnienie');
-        $kotwica = ZakresDat::odczytajDzien($request->query->get('dzien'))
-            ?? ZakresDat::odczytajDzien($request->query->get('do'))
-            ?? ZakresDat::odczytajDzien($request->query->get('od'))
+        $repozytorium = $this->repozytorium($kind);
+        $query = $request->query->all();
+        $widok = WidokWykresu::rozpoznaj($query['widok'] ?? null, $kind === 'cisnienie');
+        $kotwica = ZakresDat::odczytajDzien($query['dzien'] ?? null)
+            ?? ZakresDat::odczytajDzien($query['do'] ?? null)
+            ?? ZakresDat::odczytajDzien($query['od'] ?? null)
             ?? $repozytorium->findNajnowszaData()?->setTime(0, 0)
-            ?? new \DateTimeImmutable('today');
-        $zakres = $widok !== null
-            ? WidokWykresu::zakres($widok, $kotwica)
-            : ZakresDat::zPol($request->query->get('od'), $request->query->get('do'));
+            ?? DanePomiaru::teraz()->setTime(0, 0);
+        $filtry = FiltryPomiarow::zZapytania($kind, $query, $widok === null ? null : WidokWykresu::zakres($widok, $kotwica));
+        $zakres = $filtry->zakres;
+        $parametry['filtry'] = $filtry;
         $parametry['zakres'] = $zakres;
         $parametry['widok'] = $widok;
         $parametry['dzien'] = $kotwica->format('Y-m-d');
@@ -92,8 +124,7 @@ final class MockController extends AbstractController
         $parametry['wsteczDo'] = $wsteczZakres?->doPole;
         $parametry['naprzodOd'] = $naprzodZakres?->odPole;
         $parametry['naprzodDo'] = $naprzodZakres?->doPole;
-        $pomiary = $zakres->poprawny() ? $repozytorium->findWZakresie($zakres->od, $zakres->do) : [];
-        $query = $request->query->all();
+        $pomiary = $filtry->poprawne() ? $repozytorium->findWZakresie($zakres->od, $zakres->do, $filtry->granice) : [];
         $profil = $query['profil'] ?? null;
         if (!is_string($profil) || !isset(self::PROFILE_REFERENCYJNE[$profil])) {
             $profil = self::DOMYSLNY_PROFIL;
@@ -115,47 +146,71 @@ final class MockController extends AbstractController
     }
 
     #[Route('/pomiary/{kind}/edycja', name: 'app_mock_edit', requirements: ['kind' => 'cisnienie|tetno'], methods: ['GET', 'POST'])]
-    public function edit(string $kind, Request $request, #[CurrentUser] Uzytkownik $user, PomiarTetnaRepository $measurements, EntityManagerInterface $em): Response
+    public function edit(string $kind, Request $request, #[CurrentUser] Uzytkownik $user, EntityManagerInterface $em): Response
     {
-        if ($kind === 'tetno' && $request->isMethod('POST')) {
-            $id = (int) $request->request->get('id');
-            $action = (string) $request->request->get('action');
-            if (!in_array($action, ['update', 'delete'], true) || !$this->isCsrfTokenValid('pulse_'.$action.'_'.$id, (string) $request->request->get('_token'))) {
-                throw $this->createAccessDeniedException('Nieprawidłowy token formularza.');
+        $repozytorium = $this->repozytorium($kind);
+        $filtry = FiltryPomiarow::zZapytania($kind, $request->query->all());
+        $errors = [];
+        $values = [];
+        $invalidId = null;
+        if ($request->isMethod('POST')) {
+            $dane = $request->request->all();
+            $id = filter_var($dane['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $action = $dane['action'] ?? null;
+            if ($id === false || !in_array($action, ['update', 'delete'], true)) {
+                throw $this->createAccessDeniedException('Nieprawidłowa operacja.');
             }
-            $measurement = $measurements->findOneBy(['id' => $id, 'uzytkownik_id' => $user->getId()]);
-            if (!$measurement) throw $this->createNotFoundException();
+            $this->sprawdzToken($kind, $action.'_'.$id, $dane);
+            $pomiar = $repozytorium->findOneBy(['id' => $id, 'uzytkownik_id' => $user->getId()]);
+            if ($pomiar === null) {
+                throw $this->createNotFoundException();
+            }
+
             if ($action === 'delete') {
-                $em->remove($measurement);
-                $em->flush();
-                $this->addFlash('success', 'Pomiar został usunięty.');
+                $em->remove($pomiar);
             } else {
-                [$value, $date, $errors] = $this->parsePulse($request);
-                if ($errors) return $this->render('mock/edit.html.twig', ['kind' => $kind, 'measurements' => $measurements->findBy(['uzytkownik_id' => $user->getId()], ['data_pomiaru' => 'DESC']), 'errors' => $errors, 'invalidId' => $id]);
-                $measurement->setTetno($value)->setDataPomiaru($date);
-                $em->flush();
-                $this->addFlash('success', 'Pomiar został zaktualizowany.');
+                $wynik = DanePomiaru::sprawdz($kind, $dane);
+                $errors = $wynik['errors'];
+                $values = $wynik['values'];
+                $invalidId = $id;
+                if ($errors === []) {
+                    DanePomiaru::zapiszWartosci($pomiar, $values, $wynik['date']);
+                }
             }
-            return $this->redirectToRoute('app_mock_edit', ['kind' => 'tetno']);
+
+            if ($errors === []) {
+                $em->flush();
+                $this->addFlash('success', $action === 'delete' ? 'Pomiar został usunięty.' : 'Pomiar został zaktualizowany.');
+
+                return $this->redirectToRoute('app_mock_edit', ['kind' => $kind] + $filtry->parametry(), Response::HTTP_SEE_OTHER);
+            }
         }
-        return $this->render('mock/edit.html.twig', ['kind' => $kind, 'measurements' => $kind === 'tetno' ? $measurements->findBy(['uzytkownik_id' => $user->getId()], ['data_pomiaru' => 'DESC']) : []]);
+
+        $zakres = $filtry->zakres;
+        $pomiary = $filtry->poprawne() ? $repozytorium->findWZakresie($zakres->od, $zakres->do, $filtry->granice) : [];
+
+        return $this->render('mock/edit.html.twig', [
+            'kind' => $kind,
+            'filtry' => $filtry,
+            'pola' => DanePomiaru::pola($kind),
+            'measurements' => array_reverse($pomiary),
+            'errors' => $errors,
+            'values' => $values,
+            'invalidId' => $invalidId,
+            'now' => DanePomiaru::teraz(),
+        ], new Response(status: $errors === [] ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
-    private function parsePulse(Request $request): array
+    private function repozytorium(string $kind): PomiarRepository
     {
-        $valueRaw = trim((string) $request->request->get('pulse'));
-        $dateRaw = trim((string) $request->request->get('measured_at'));
-        if ($dateRaw === '') $dateRaw = trim((string) $request->request->get('measured_date')).'T'.trim((string) $request->request->get('measured_time'));
-        $errors = [];
-        $value = filter_var($valueRaw, FILTER_VALIDATE_INT);
-        if ($value === false || $value < 30 || $value > 250) $errors[] = 'Tętno musi być liczbą całkowitą od 30 do 250 uderzeń/min.';
-        $date = \DateTime::createFromFormat('!Y-m-d\\TH:i', $dateRaw);
-        $dateErrors = \DateTime::getLastErrors();
-        if (!$date || ($dateErrors && ($dateErrors['warning_count'] || $dateErrors['error_count'])) || $date->format('Y-m-d\\TH:i') !== $dateRaw) {
-            $errors[] = 'Podaj prawidłową datę i godzinę pomiaru.';
-        } elseif ($date > new \DateTime()) {
-            $errors[] = 'Data i godzina pomiaru nie mogą przypadać w przyszłości.';
+        return $kind === 'tetno' ? $this->pomiaryTetna : $this->pomiaryCisnienia;
+    }
+
+    private function sprawdzToken(string $kind, string $operacja, array $dane): void
+    {
+        $prefix = $kind === 'tetno' ? 'pulse_' : 'pressure_';
+        if (!$this->isCsrfTokenValid($prefix.$operacja, DanePomiaru::tekst($dane['_token'] ?? null))) {
+            throw $this->createAccessDeniedException('Nieprawidłowy token formularza.');
         }
-        return [$value === false ? null : $value, $date ?: new \DateTime(), $errors];
     }
 }

@@ -9,7 +9,8 @@
     <div class="screen-body chart-screen">
         {% set etykiety = {pulse: 'Tętno', systolic: 'Skurczowe', diastolic: 'Rozkurczowe'} %}
         {% set ustawieniaSerii = ukryte ? {ukryte: ukryte|join(',')} : {} %}
-        {% set ustawienia = profil == domyslnyProfil ? ustawieniaSerii : ustawieniaSerii|merge({profil: profil}) %}
+        {% set opcjeWidoku = profil == domyslnyProfil ? ustawieniaSerii : ustawieniaSerii|merge({profil: profil}) %}
+        {% set ustawienia = opcjeWidoku|merge(filtry.wartosci) %}
         {% set wszystkieUkryte = ukryte|length == serie|length %}
         <nav class="view-switch{{ pulse ? '' : ' with-year' }}" aria-label="Widok wykresu">
             {% set widoki = [
@@ -37,7 +38,7 @@
             %}
             <ul aria-label="Profile wartości referencyjnych">
                 {% for id, opcja in profile %}
-                    {% set parametryProfilu = {kind: kind}|merge(zakresProfilu, ustawieniaSerii) %}
+                    {% set parametryProfilu = {kind: kind}|merge(zakresProfilu, ustawieniaSerii, filtry.wartosci) %}
                     {% if id != domyslnyProfil %}
                         {% set parametryProfilu = parametryProfilu|merge({profil: id}) %}
                     {% endif %}
@@ -51,8 +52,8 @@
             </ul>
         </details>
         {% set wykres = serie|first %}
-        {% if zakres.blad %}
-            <p class="chart-empty" role="alert">{{ zakres.blad }}</p>
+        {% if not filtry.poprawne %}
+            <p class="chart-empty" role="status">Popraw kryteria filtrowania pod wykresem.</p>
         {% elseif wykres.pusty %}
             <p class="chart-empty" role="status">Brak danych w wybranym zakresie dat.</p>
         {% else %}
@@ -149,20 +150,13 @@
                 </span>
             {% endif %}
         </div>
-        <form class="chart-range" method="get" action="{{ path('app_mock_chart', {kind: kind}) }}">
-            <input type="hidden" name="ukryte" data-hidden-series value="{{ ukryte|join(',') }}"{% if not ukryte %} disabled{% endif %}>
-            {% if profil != domyslnyProfil %}
-                <input type="hidden" name="profil" value="{{ profil }}">
-            {% endif %}
-            <label>Data od
-                <input type="date" name="od" value="{{ zakres.odPole }}" autocomplete="off">
-            </label>
-            <label>Data do
-                <input type="date" name="do" value="{{ zakres.doPole }}" autocomplete="off">
-            </label>
-            <button type="submit">Pokaż zakres</button>
-        </form>
+        {% include 'mock/_measurement_filters.html.twig' with {
+            route: 'app_mock_chart',
+            opcjeWidoku: opcjeWidoku|merge({ukryte: ukryte|join(',')}),
+            submitLabel: 'Pokaż zakres'
+        } %}
         <div class="screen-actions chart-exit">
+            <a class="button-secondary" href="{{ path('app_mock_edit', {kind: kind}|merge(filtry.parametry)) }}">Historia pomiarów</a>
             <a class="button-secondary" href="{{ path('app_home') }}">Wyjdź</a>
         </div>
     </div>
