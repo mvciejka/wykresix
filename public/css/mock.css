@@ -553,3 +553,155 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
         padding: 18px;
     }
 }
+
+.pressure-edit-grid,
+.pressure-date-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.pressure-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #f6f8fc;
+}
+
+.pressure-field span {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pressure-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: #19283f;
+    font-size: 22px;
+    font-weight: 600;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.pressure-field input::-webkit-inner-spin-button,
+.pressure-field input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.pressure-field small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.pressure-field:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(53, 99, 217, 0.12);
+}
+
+.edit-date {
+    min-width: 0;
+}
+
+.edit-date input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 46px;
+    padding: 8px;
+    color: #19283f;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.edit-date input:focus {
+    border-color: var(--primary);
+}
+
+.small-button,
+.delete-button {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 14px;
+}
+
+.delete-button {
+    border: 1px solid #efb6b6;
+    background: #fff1f1;
+    color: #b42323;
+}
+
+.delete-button:hover {
+    background: #fce0e0;
+}
+
+.reading-value:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(53, 99, 217, 0.12);
+}
+
+.filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.filters input[type="text"] {
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #f6f8fc;
+    color: #19283f;
+    font-size: 14px;
+}
+
+.filters .filter-error {
+    color: #8e2020;
+    font-size: 14px;
+}
+
+@media (max-width: 380px) {
+
+    .pressure-edit-grid,
+    .pressure-date-grid {
+        gap: 8px;
+    }
+
+    .pressure-field {
+        padding: 8px;
+    }
+
+    .pressure-field input {
+        font-size: 20px;
+    }
+
+    .pressure-field span {
+        font-size: 12px;
+    }
+
+    .edit-date input {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 350px) {
+
+    .pressure-date-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pressure-field input {
+        font-size: 18px;
+    }
+}
+

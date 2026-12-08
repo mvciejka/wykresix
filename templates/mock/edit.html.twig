@@ -1,9 +1,10 @@
 {% extends 'mock/layout.html.twig' %}
 
 {% set pulse = kind == 'tetno' %}
+{% set prefix = pulse ? 'pulse' : 'pressure' %}
 
 {% block title %}
-    {{ pulse ? 'Historia tętna' : 'Historia ciśnienia' }} — Wykresix
+    {{ pulse ? 'Edycja tętna' : 'Edycja ciśnienia' }} — Wykresix
 {% endblock %}
 
 {% block body %}
@@ -13,14 +14,13 @@
         {% include 'mock/_back.html.twig' %}
 
         <h1>
-            {{ pulse ? 'Historia tętna' : 'Historia ciśnienia' }}
+            {{ pulse ? 'Edycja tętna' : 'Edycja ciśnienia' }}
         </h1>
 
     </header>
 
     <section class="screen-body">
 
-    <div class="screen-body">
         <div class="history-tools">
 
             <h2>Historia pomiarów</h2>
@@ -49,75 +49,213 @@
            hidden>
         </p>
 
+        {# Komunikaty o błędach walidacji #}
+
+        {% for error in errors|default([]) %}
+
+            <p class="mock-status-error" role="alert">
+                {{ error }}
+            </p>
+
+        {% endfor %}
+
+        {# Historia rzeczywistych pomiarów #}
+
         <ul class="history">
 
             {% for row in measurements %}
 
+                {% set invalid = invalidId|default(null) == row.id %}
+
                 <li class="reading"
                     data-day="{{ row.dataPomiaru|date('d.m') }}"
-                    data-value="{{ pulse ? row.tetno : row.cisnienieSkurczowe }}">
+                    data-date="{{ row.dataPomiaru|date('Y-m-d') }}"
+                    data-value="{{ pulse ? row.tetno : row.cisnienieSkurczowe }}"
+                    {% if not pulse %}
+                    data-diastolic="{{ row.cisnienieRozkurczowe }}"
+                    {% endif %}>
 
-                    <p>
-                        {{ row.dataPomiaru|date('d.m.Y') }}
-                        ·
-                        {{ row.dataPomiaru|date('H:i') }}
-                    </p>
+                    {# Formularz aktualizacji pomiaru #}
 
-                    <div class="reading-value">
+                    <form method="post"
+                          action="{{ path('app_mock_edit', {kind: kind}) }}"
+                          class="reading-form"
+                          {% if pulse %}data-pulse-validation{% endif %}
+                          data-confirm-update>
+
+                        <input type="hidden"
+                               name="_token"
+                               value="{{ csrf_token(prefix ~ '_update_' ~ row.id) }}">
+
+                        <input type="hidden"
+                               name="id"
+                               value="{{ row.id }}">
+
+                        <input type="hidden"
+                               name="action"
+                               value="update">
+
+                        <p>
+                            {{ row.dataPomiaru|date('d.m.Y') }}
+                            ·
+                            {{ row.dataPomiaru|date('H:i') }}
+                        </p>
 
                         {% if pulse %}
 
-                            <strong class="reading-number">
-                                {{ row.tetno }}
-                            </strong>
+                            {# Edycja tętna #}
 
-                            <small>uderzenia/min</small>
+                            <label class="reading-value">
+
+                                <span class="sr-only">
+                                    Wartość tętna
+                                </span>
+
+                                <input type="number"
+                                       name="pulse"
+                                       value="{{ invalid
+                                       ? app.request.request.get('pulse')
+                                       : row.tetno }}"
+                                       min="30"
+                                       max="250"
+                                       step="1"
+                                       required>
+
+                                <small>uderzenia/min</small>
+
+                            </label>
+
+                            <label class="edit-date">
+
+                                Data i godzina
+
+                                <input type="datetime-local"
+                                       name="measured_at"
+                                       value="{{ invalid
+                                       ? app.request.request.get('measured_at')
+                                       : row.dataPomiaru|date('Y-m-d\\TH:i') }}"
+                                       max="{{ 'now'|date('Y-m-d\\TH:i') }}"
+                                       required>
+
+                            </label>
 
                         {% else %}
 
-                            <strong class="reading-number">
-                                {{ row.cisnienieSkurczowe }}
-                                /
-                                {{ row.cisnienieRozkurczowe }}
-                            </strong>
+                            {# Edycja ciśnienia #}
 
-        <p class="filter-summary" data-filter-summary hidden></p>
-        {% for message in app.flashes('success') %}<p class="mock-status" role="status">{{ message }}</p>{% endfor %}
-        {% for error in errors|default([]) %}<p class="mock-status is-error" role="alert">{{ error }}</p>{% endfor %}
-        <ul class="history">
-            {% if pulse %}
-                {% for row in measurements %}
-                    <li class="reading" data-day="{{ row.dataPomiaru|date('d.m') }}" data-date="{{ row.dataPomiaru|date('Y-m-d') }}" data-value="{{ row.tetno }}">
-                        <form method="post" class="reading-form" novalidate data-pulse-validation data-confirm-update>
-                            <input type="hidden" name="_token" value="{{ csrf_token('pulse_update_' ~ row.id) }}"><input type="hidden" name="id" value="{{ row.id }}"><input type="hidden" name="action" value="update">
-                            <p>{{ row.dataPomiaru|date('d.m.Y · H:i') }}</p>
-                            <label class="reading-value"><span class="sr-only">Tętno z {{ row.dataPomiaru|date('d.m.Y H:i') }}</span><input type="number" name="pulse" value="{{ invalidId|default(null) == row.id ? app.request.request.get('pulse') : row.tetno }}" min="30" max="250" step="1" required><small>uderzenia/min</small></label>
-                            <label class="edit-date">Data i godzina<input type="datetime-local" name="measured_at" value="{{ invalidId|default(null) == row.id ? app.request.request.get('measured_at') : row.dataPomiaru|date('Y-m-d\\TH:i') }}" max="{{ 'now'|date('Y-m-d\\TH:i') }}" required></label>
-                            <div class="row-actions"><button type="submit" class="small-button">Zapisz zmiany</button></div>
-                        </form>
-                        <form method="post" class="delete-form" data-confirm-delete>
-                            <input type="hidden" name="_token" value="{{ csrf_token('pulse_delete_' ~ row.id) }}"><input type="hidden" name="id" value="{{ row.id }}"><input type="hidden" name="action" value="delete">
-                            <button type="submit" class="delete-button">Usuń pomiar</button>
-                        </form>
-                    </li>
-                {% endfor %}
-                {% if measurements is empty %}<li class="empty-history">Nie masz jeszcze zapisanych pomiarów tętna.</li>{% endif %}
-            {% else %}
-                {% for row in [
-                    {day: '12.11', time: '10:00', systolic: 120, diastolic: 80},
-                    {day: '11.11', time: '09:00', systolic: 118, diastolic: 78},
-                    {day: '10.11', time: '18:30', systolic: 122, diastolic: 82}
-                ] %}
-                    <li class="reading" data-day="{{ row.day }}" data-value="{{ row.systolic }}">
-                        <p>{{ row.day }} · {{ row.time }}</p>
-                        <label class="reading-value">
-                            <span class="sr-only">Wartość z {{ row.day }}</span>
-                            <input value="{{ row.systolic }} / {{ row.diastolic }}" autocomplete="off">
-                            <small>mmHg</small>
+                            <div class="pressure-edit-grid">
+
+                                <label class="pressure-field">
+
+                                    <span>Skurczowe</span>
+
+                                    <input type="number"
+                                           name="sys"
+                                           value="{{ invalid
+                                           ? app.request.request.get('sys')
+                                           : row.cisnienieSkurczowe }}"
+                                           min="40"
+                                           max="300"
+                                           step="1"
+                                           required>
+
+                                    <small>mmHg</small>
+
+                                </label>
+
+                                <label class="pressure-field">
+
+                                    <span>Rozkurczowe</span>
+
+                                    <input type="number"
+                                           name="dia"
+                                           value="{{ invalid
+                                           ? app.request.request.get('dia')
+                                           : row.cisnienieRozkurczowe }}"
+                                           min="20"
+                                           max="200"
+                                           step="1"
+                                           required>
+
+                                    <small>mmHg</small>
+
+                                </label>
+
+                            </div>
+
+                            <div class="pressure-date-grid">
+
+                                <label class="edit-date">
+
+                                    Data pomiaru
+
+                                    <input type="date"
+                                           name="date"
+                                           value="{{ invalid
+                                           ? app.request.request.get('date')
+                                           : row.dataPomiaru|date('Y-m-d') }}"
+                                           max="{{ 'now'|date('Y-m-d') }}"
+                                           required>
+
+                                </label>
+
+                                <label class="edit-date">
+
+                                    Godzina pomiaru
+
+                                    <input type="time"
+                                           name="time"
+                                           value="{{ invalid
+                                           ? app.request.request.get('time')
+                                           : row.dataPomiaru|date('H:i') }}"
+                                           required>
+
+                                </label>
+
+                            </div>
 
                         {% endif %}
 
-                    </div>
+                        <div class="row-actions">
+
+                            <button type="submit"
+                                    class="small-button">
+
+                                Zapisz zmiany
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                    {# Formularz usuwania pomiaru #}
+
+                    <form method="post"
+                          action="{{ path('app_mock_edit', {kind: kind}) }}"
+                          class="delete-form"
+                          data-confirm-delete>
+
+                        <input type="hidden"
+                               name="_token"
+                               value="{{ csrf_token(prefix ~ '_delete_' ~ row.id) }}">
+
+                        <input type="hidden"
+                               name="id"
+                               value="{{ row.id }}">
+
+                        <input type="hidden"
+                               name="action"
+                               value="delete">
+
+                        <button type="submit"
+                                class="delete-button">
+
+                            Usuń pomiar
+
+                        </button>
+
+                    </form>
 
                 </li>
 
@@ -125,13 +263,17 @@
 
         </ul>
 
+        {# Informacja o braku pomiarów #}
+
         <p class="empty-history"
            data-empty-history
            {% if measurements is not empty %}hidden{% endif %}>
 
             {% if measurements is empty %}
 
-                Nie dodano jeszcze żadnego pomiaru.
+                {{ pulse
+                ? 'Nie masz jeszcze zapisanych pomiarów tętna.'
+                : 'Nie masz jeszcze zapisanych pomiarów ciśnienia.' }}
 
             {% else %}
 
@@ -141,21 +283,19 @@
 
         </p>
 
+        {# Przyciski nawigacyjne #}
+
         <div class="screen-actions">
 
             <a class="button-primary"
-               href="{{ path('app_mock_add', {
-                   kind: kind
-               }) }}">
+               href="{{ path('app_mock_add', {kind: kind}) }}">
 
                 Dodaj pomiar
 
             </a>
 
             <a class="button-secondary"
-               href="{{ path('app_mock_chart', {
-                   kind: kind
-               }) }}">
+               href="{{ path('app_mock_chart', {kind: kind}) }}">
 
                 Zobacz wykres
 
@@ -172,12 +312,8 @@
 
     </section>
 
-        <p class="empty-history" data-empty-history hidden>Brak pomiarów dla wybranych filtrów.</p>
-        {% if not pulse %}<div class="screen-actions">
-            <button type="submit">Zapisz</button>
-            <a class="button-secondary" href="{{ path('app_home') }}">Anuluj</a>
-        </div>{% endif %}
-    </div>
+    {# Okno filtrowania pomiarów #}
+
     <dialog id="filters" class="filters">
 
         <form method="dialog" data-filters>
@@ -188,58 +324,63 @@
                 Wybierz zakres dat i wartości.
             </p>
 
+
             <div class="filter-grid">
 
                 <label>
-
                     Data od
-
-                    <input name="from"
-                           placeholder="DD.MM"
-                           inputmode="numeric"
-                           autocomplete="off">
-
+                    <input type="date" name="from">
                 </label>
 
                 <label>
-
                     Data do
-
-                    <input name="to"
-                           placeholder="DD.MM"
-                           inputmode="numeric"
-                           autocomplete="off">
-
+                    <input type="date" name="to">
                 </label>
 
                 <label>
-
                     {{ pulse ? 'Tętno od' : 'Skurczowe od' }}
 
                     <input type="number"
                            name="min"
-                           placeholder="{{ pulse ? 40 : 60 }}"
-                           inputmode="numeric"
-                           autocomplete="off">
-
+                           min="0"
+                           step="1"
+                           placeholder="{{ pulse ? 30 : 40 }}">
                 </label>
 
                 <label>
-
                     {{ pulse ? 'Tętno do' : 'Skurczowe do' }}
 
                     <input type="number"
                            name="max"
-                           placeholder="{{ pulse ? 120 : 160 }}"
-                           inputmode="numeric"
-                           autocomplete="off">
-
+                           min="0"
+                           step="1"
+                           placeholder="{{ pulse ? 250 : 300 }}">
                 </label>
 
-                <label>Data od<input name="from" type="{{ pulse ? 'date' : 'text' }}" value="{{ pulse ? ('-7 days'|date('Y-m-d')) : '01.11' }}" inputmode="numeric" autocomplete="off"></label>
-                <label>Data do<input name="to" type="{{ pulse ? 'date' : 'text' }}" value="{{ pulse ? ('now'|date('Y-m-d')) : '12.11' }}" inputmode="numeric" autocomplete="off"></label>
-                <label>Wartość od<input name="min" value="{{ pulse ? '70' : '60' }}" inputmode="numeric" autocomplete="off"></label>
-                <label>Wartość do<input name="max" value="{{ pulse ? '120' : '160' }}" inputmode="numeric" autocomplete="off"></label>
+                {% if not pulse %}
+
+                    <label>
+                        Rozkurczowe od
+
+                        <input type="number"
+                               name="diaMin"
+                               min="0"
+                               step="1"
+                               placeholder="20">
+                    </label>
+
+                    <label>
+                        Rozkurczowe do
+
+                        <input type="number"
+                               name="diaMax"
+                               min="0"
+                               step="1"
+                               placeholder="200">
+                    </label>
+
+                {% endif %}
+
             </div>
 
             <p class="filter-error"
