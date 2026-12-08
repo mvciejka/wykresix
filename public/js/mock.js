@@ -86,6 +86,7 @@ document.querySelectorAll('[data-confirm]').forEach((form) => {
 
 const chart = document.querySelector('#chart-plot');
 const seriesToggles = [...document.querySelectorAll('[data-toggle]')];
+const measurementToggles = seriesToggles.filter((button) => button.hasAttribute('data-measurement-toggle'));
 const noVisibleSeries = document.querySelector('[data-no-visible-series]');
 const chartLinks = [...document.querySelectorAll('[data-chart-view]')];
 const hiddenSeriesField = document.querySelector('[data-hidden-series]');
@@ -104,7 +105,9 @@ seriesToggles.forEach((button) => {
         button.setAttribute('aria-pressed', String(on));
         series.classList.toggle('is-hidden', !on);
         const hidden = seriesToggles.filter((toggle) => toggle.getAttribute('aria-pressed') === 'false').map((toggle) => toggle.dataset.toggle);
-        if (noVisibleSeries) noVisibleSeries.hidden = hidden.length !== seriesToggles.length;
+        if (noVisibleSeries) {
+            noVisibleSeries.hidden = measurementToggles.some((toggle) => toggle.getAttribute('aria-pressed') === 'true');
+        }
         const value = hidden.join(',');
         window.history.replaceState(window.history.state, '', setHiddenSeries(new URL(window.location.href), value));
         chartLinks.forEach((link) => { link.href = setHiddenSeries(new URL(link.href), value); });

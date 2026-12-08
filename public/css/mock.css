@@ -290,6 +290,7 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     font-weight: 500;
     cursor: pointer;
 }
+.series-toggle { text-align: left; }
 .series-toggle:hover { background: transparent; }
 .tick {
     display: grid;
@@ -299,13 +300,13 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
     border-radius: 5px;
     background: var(--primary) url("../images/mock/check.svg") center / 14px 14px no-repeat;
 }
-.legend-label { display: grid; gap: 3px; padding: 4px 0; text-align: left; }
-.legend-label > span { display: flex; align-items: center; gap: 8px; }
+.legend-series + .legend-series { border-top: 1px solid var(--border); }
 .legend-line { flex: 0 0 24px; border-top: 3px solid var(--teal); }
 .legend-line.systolic { border-color: var(--primary); }
 .legend-line.diastolic { border-top-style: dashed; }
 .legend-line.reference { border-top: 3px dashed var(--chart-reference); }
 .legend-reference { color: var(--chart-reference); font-size: 14px; }
+.legend-reference[aria-pressed="true"] .tick { background-color: var(--chart-reference); }
 .series-toggle[aria-pressed="false"] .tick { background: #fff; border: 1px solid #9caac0; }
 .chart-exit { margin-top: 34px; }
 

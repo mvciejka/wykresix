@@ -132,11 +132,12 @@ final class MockController extends AbstractController
 
         $referencje = self::PROFILE_REFERENCYJNE[$profil][$kind];
         $serie = array_keys($referencje);
+        $przelaczniki = [...$serie, ...array_map(static fn (string $id): string => 'ref_'.$id, $serie)];
         $parametry['profile'] = self::PROFILE_REFERENCYJNE;
         $parametry['profil'] = $profil;
         $parametry['domyslnyProfil'] = self::DOMYSLNY_PROFIL;
         $ukryte = is_string($query['ukryte'] ?? null) ? explode(',', $query['ukryte']) : [];
-        $parametry['ukryte'] = array_values(array_intersect($serie, $ukryte));
+        $parametry['ukryte'] = array_values(array_intersect($przelaczniki, $ukryte));
         $parametry['referencje'] = $referencje;
         $parametry['serie'] = $kind === 'tetno'
             ? ['pulse' => WykresTetna::zPomiarow($pomiary, $widok, array_values($referencje))]
