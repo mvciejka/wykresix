@@ -6,7 +6,7 @@
         {% include 'mock/_back.html.twig' %}
         <h1>{{ pulse ? 'Edycja tętna' : 'Edycja ciśnienia' }}</h1>
     </header>
-    <div class="screen-body">
+    <form class="screen-body" data-mock-edit>
         <div class="history-tools">
             <h2>Historia pomiarów</h2>
             <button type="button" class="icon-button" data-open-filters aria-haspopup="dialog" aria-controls="filters">
@@ -15,26 +15,23 @@
             </button>
         </div>
         <p class="filter-summary" data-filter-summary hidden></p>
-        {% for message in app.flashes('success') %}<p class="mock-status" role="status">{{ message }}</p>{% endfor %}
-        {% for error in errors|default([]) %}<p class="mock-status is-error" role="alert">{{ error }}</p>{% endfor %}
+        <p class="mock-status" data-mock-status role="status" hidden></p>
         <ul class="history">
             {% if pulse %}
-                {% for row in measurements %}
-                    <li class="reading" data-day="{{ row.dataPomiaru|date('d.m') }}" data-date="{{ row.dataPomiaru|date('Y-m-d') }}" data-value="{{ row.tetno }}">
-                        <form method="post" class="reading-form" novalidate data-pulse-validation data-confirm-update>
-                            <input type="hidden" name="_token" value="{{ csrf_token('pulse_update_' ~ row.id) }}"><input type="hidden" name="id" value="{{ row.id }}"><input type="hidden" name="action" value="update">
-                            <p>{{ row.dataPomiaru|date('d.m.Y · H:i') }}</p>
-                            <label class="reading-value"><span class="sr-only">Tętno z {{ row.dataPomiaru|date('d.m.Y H:i') }}</span><input type="number" name="pulse" value="{{ invalidId|default(null) == row.id ? app.request.request.get('pulse') : row.tetno }}" min="30" max="250" step="1" required><small>uderzenia/min</small></label>
-                            <label class="edit-date">Data i godzina<input type="datetime-local" name="measured_at" value="{{ invalidId|default(null) == row.id ? app.request.request.get('measured_at') : row.dataPomiaru|date('Y-m-d\\TH:i') }}" max="{{ 'now'|date('Y-m-d\\TH:i') }}" required></label>
-                            <div class="row-actions"><button type="submit" class="small-button">Zapisz zmiany</button></div>
-                        </form>
-                        <form method="post" class="delete-form" data-confirm-delete>
-                            <input type="hidden" name="_token" value="{{ csrf_token('pulse_delete_' ~ row.id) }}"><input type="hidden" name="id" value="{{ row.id }}"><input type="hidden" name="action" value="delete">
-                            <button type="submit" class="delete-button">Usuń pomiar</button>
-                        </form>
+                {% for row in [
+                    {day: '12.11', time: '10:00', value: 72},
+                    {day: '11.11', time: '09:00', value: 68},
+                    {day: '10.11', time: '18:30', value: 75}
+                ] %}
+                    <li class="reading" data-day="{{ row.day }}" data-value="{{ row.value }}">
+                        <p>{{ row.day }} · {{ row.time }}</p>
+                        <label class="reading-value">
+                            <span class="sr-only">Wartość z {{ row.day }}</span>
+                            <input value="{{ row.value }}" inputmode="numeric" autocomplete="off">
+                            <small>uderzenia/min</small>
+                        </label>
                     </li>
                 {% endfor %}
-                {% if measurements is empty %}<li class="empty-history">Nie masz jeszcze zapisanych pomiarów tętna.</li>{% endif %}
             {% else %}
                 {% for row in [
                     {day: '12.11', time: '10:00', systolic: 120, diastolic: 80},
@@ -53,20 +50,20 @@
             {% endif %}
         </ul>
         <p class="empty-history" data-empty-history hidden>Brak pomiarów dla wybranych filtrów.</p>
-        {% if not pulse %}<div class="screen-actions">
+        <div class="screen-actions">
             <button type="submit">Zapisz</button>
             <a class="button-secondary" href="{{ path('app_home') }}">Anuluj</a>
-        </div>{% endif %}
-    </div>
+        </div>
+    </form>
     <dialog id="filters" class="filters">
         <form method="dialog" data-filters>
             <h2>Filtry pomiarów</h2>
             <p>Wybierz zakres dat i wartości.</p>
             <div class="filter-grid">
-                <label>Data od<input name="from" type="{{ pulse ? 'date' : 'text' }}" value="{{ pulse ? ('-7 days'|date('Y-m-d')) : '01.11' }}" inputmode="numeric" autocomplete="off"></label>
-                <label>Data do<input name="to" type="{{ pulse ? 'date' : 'text' }}" value="{{ pulse ? ('now'|date('Y-m-d')) : '12.11' }}" inputmode="numeric" autocomplete="off"></label>
-                <label>Wartość od<input name="min" value="{{ pulse ? '70' : '60' }}" inputmode="numeric" autocomplete="off"></label>
-                <label>Wartość do<input name="max" value="{{ pulse ? '120' : '160' }}" inputmode="numeric" autocomplete="off"></label>
+                <label>Data od<input name="from" value="01.11" inputmode="numeric" autocomplete="off"></label>
+                <label>Data do<input name="to" value="12.11" inputmode="numeric" autocomplete="off"></label>
+                <label>Wartość od<input name="min" value="{{ pulse ? 40 : 60 }}" inputmode="numeric" autocomplete="off"></label>
+                <label>Wartość do<input name="max" value="{{ pulse ? 120 : 160 }}" inputmode="numeric" autocomplete="off"></label>
             </div>
             <p class="filter-error" data-filter-error role="alert" hidden></p>
             <button type="submit" value="apply">Zastosuj filtry</button>
