@@ -6,581 +6,164 @@ document.querySelectorAll('[data-mock-form]').forEach((form) => {
         status.hidden = false;
         status.textContent = 'Przykład został przyjęty na tym ekranie. Pomiar nie trafia do bazy.';
     });
+});
 
-document.querySelectorAll('form').forEach((form) => {
-
-    const systolicInput = form.elements.namedItem('sys');
-    const diastolicInput = form.elements.namedItem('dia');
-
-    if (!systolicInput || !diastolicInput) {
-        return;
-    }
-
+document.querySelectorAll('[data-pulse-validation]').forEach((form) => {
     form.addEventListener('submit', (event) => {
-
-        const systolic = fieldValue(form, 'sys');
-        const diastolic = fieldValue(form, 'dia');
-
-        const sys = Number(systolic);
-        const dia = Number(diastolic);
-
+        const pulse = form.elements.pulse?.value.trim() ?? '';
         const errors = [];
-
-        const validSys =
-            /^\d+$/.test(systolic) &&
-            sys >= 40 &&
-            sys <= 300;
-
-        const validDia =
-            /^\d+$/.test(diastolic) &&
-            dia >= 20 &&
-            dia <= 200;
-
-        if (!validSys) {
-            errors.push(
-                'Ciśnienie skurczowe musi być liczbą całkowitą z zakresu 40–300 mmHg.'
-            );
+        if (!/^\d+$/.test(pulse) || Number(pulse) < 30 || Number(pulse) > 250) {
+            errors.push('Tętno musi być liczbą całkowitą od 30 do 250 uderzeń/min.');
         }
-
-        if (!validDia) {
-            errors.push(
-                'Ciśnienie rozkurczowe musi być liczbą całkowitą z zakresu 20–200 mmHg.'
-            );
+        let measuredAt = form.elements.measured_at?.value ?? '';
+        if (!measuredAt && form.elements.measured_date && form.elements.measured_time) {
+            measuredAt = `${form.elements.measured_date.value}T${form.elements.measured_time.value}`;
         }
-
-        if (validSys && validDia && sys <= dia) {
-            errors.push(
-                'Ciśnienie skurczowe musi być większe od rozkurczowego.'
-            );
+        const now = new Date();
+        const localNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(measuredAt)) {
+            errors.push('Podaj prawidłową datę i godzinę pomiaru.');
+        } else if (measuredAt > localNow) {
+            errors.push('Data i godzina pomiaru nie mogą przypadać w przyszłości.');
         }
-
-        const dateError = validateMeasurementDateTime(
-            getMeasurementDateTime(form)
-        );
-
-        if (dateError) {
-            errors.push(dateError);
-        }
-
-        showFormErrors(form, errors);
-
-        if (errors.length > 0) {
+        let message = form.querySelector('[data-client-error]');
+        if (errors.length) {
             event.preventDefault();
-            systolicInput.focus();
+            if (!message) {
+                message = document.createElement('p');
+                message.className = 'mock-status is-error';
+                message.setAttribute('role', 'alert');
+                message.dataset.clientError = '';
+                form.prepend(message);
+            }
+            message.textContent = errors.join(' ');
+            form.elements.pulse?.focus();
+        } else {
+            message?.remove();
         }
-
     });
-
 });
 
-document.querySelectorAll('form').forEach((form) => {
+function localDateTime(now = new Date()) {
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
 
-    const dateInput =
-        form.querySelector('[data-measured-date]') ||
-        form.querySelector('input[type="date"][name="date"]') ||
-        form.querySelector('input[type="date"][name="measured_date"]');
-
-    const timeInput =
-        form.querySelector('[data-measured-time]') ||
-        form.querySelector('input[type="time"][name="time"]') ||
-        form.querySelector('input[type="time"][name="measured_time"]');
-
-    if (!dateInput || !timeInput) {
-        return;
-    }
-
-    function updateTimeLimit() {
-        const now = localDateTime();
-        const today = now.slice(0, 10);
-
-        dateInput.max = today;
-
-        timeInput.max =
-            dateInput.value === today
-                ? now.slice(11)
-                : '23:59';
-    }
-
-    dateInput.addEventListener('change', updateTimeLimit);
-    timeInput.addEventListener('focus', updateTimeLimit);
-
-    updateTimeLimit();
-
-});
-
-document.querySelectorAll(
-    'input[type="datetime-local"][name="measured_at"]'
-).forEach((input) => {
-
+const measuredDateInput = document.querySelector('[data-measured-date]');
+const measuredTimeInput = document.querySelector('[data-measured-time]');
+function updateTimeLimit() {
+    if (!measuredDateInput || !measuredTimeInput) return;
+    const now = new Date();
+    const today = localDateTime(now).slice(0, 10);
+    measuredDateInput.max = today;
+    measuredTimeInput.max = measuredDateInput.value === today ? localDateTime(now).slice(11) : '23:59';
+}
+measuredDateInput?.addEventListener('change', updateTimeLimit);
+updateTimeLimit();
+document.querySelectorAll('input[type="datetime-local"][name="measured_at"]').forEach((input) => {
     input.max = localDateTime();
-
-    input.addEventListener('focus', () => {
-        input.max = localDateTime();
-    });
-
 });
 
-document.querySelectorAll('[data-confirm-update]')
-    .forEach((form) => {
-
-        form.addEventListener('submit', (event) => {
-
-            if (event.defaultPrevented) {
-                return;
-            }
-
-            const confirmed = window.confirm(
-                'Czy na pewno chcesz zapisać zmiany tego pomiaru?'
-            );
-
-            if (!confirmed) {
-                event.preventDefault();
-            }
-
-        });
-
+document.querySelectorAll('[data-confirm-delete]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+        if (!window.confirm('Czy na pewno chcesz usunąć ten pomiar tętna?')) event.preventDefault();
     });
-
-document.querySelectorAll('[data-confirm-delete]')
-    .forEach((form) => {
-
-        form.addEventListener('submit', (event) => {
-
-            if (event.defaultPrevented) {
-                return;
-            }
-
-            const confirmed = window.confirm(
-                'Czy na pewno chcesz usunąć ten pomiar?'
-            );
-
-            if (!confirmed) {
-                event.preventDefault();
-            }
-
-        });
-
+});
+document.querySelectorAll('[data-confirm-update]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+        if (!window.confirm('Czy na pewno chcesz zapisać zmiany tego pomiaru tętna?')) event.preventDefault();
     });
+});
 
 const chart = document.querySelector('#chart-plot');
-
-const seriesToggles = [
-    ...document.querySelectorAll('[data-toggle]')
-];
-
-const noVisibleSeries = document.querySelector(
-    '[data-no-visible-series]'
-);
-
-const chartLinks = [
-    ...document.querySelectorAll('[data-chart-view]')
-];
-
-const hiddenSeriesField = document.querySelector(
-    '[data-hidden-series]'
-);
+const seriesToggles = [...document.querySelectorAll('[data-toggle]')];
+const noVisibleSeries = document.querySelector('[data-no-visible-series]');
+const chartLinks = [...document.querySelectorAll('[data-chart-view]')];
+const hiddenSeriesField = document.querySelector('[data-hidden-series]');
 
 function setHiddenSeries(url, value) {
-
-    if (value) {
-        url.searchParams.set('ukryte', value);
-    } else {
-        url.searchParams.delete('ukryte');
-    }
-
+    if (value) url.searchParams.set('ukryte', value);
+    else url.searchParams.delete('ukryte');
     return url;
 }
 
-function updateHiddenSeries() {
-
-    const hidden = seriesToggles
-        .filter((toggle) => {
-            return toggle.getAttribute('aria-pressed') === 'false';
-        })
-        .map((toggle) => toggle.dataset.toggle);
-
-    if (noVisibleSeries) {
-        noVisibleSeries.hidden =
-            hidden.length !== seriesToggles.length;
-    }
-
-    const value = hidden.join(',');
-
-    const currentUrl = setHiddenSeries(
-        new URL(window.location.href),
-        value
-    );
-
-    window.history.replaceState(
-        window.history.state,
-        '',
-        currentUrl
-    );
-
-    chartLinks.forEach((link) => {
-
-        link.href = setHiddenSeries(
-            new URL(link.href),
-            value
-        ).toString();
-
-    });
-
-    if (hiddenSeriesField) {
-        hiddenSeriesField.value = value;
-        hiddenSeriesField.disabled = !value;
-    }
-}
-
-if (chart) {
-
-    seriesToggles.forEach((button) => {
-
-        const series = [
-            ...chart.querySelectorAll('[data-series]')
-        ].filter((element) => {
-            return element.dataset.series === button.dataset.toggle;
-        });
-
-        if (series.length === 0) {
-            return;
+seriesToggles.forEach((button) => {
+    const series = chart?.querySelector(`[data-series="${button.dataset.toggle}"]`);
+    if (!series) return;
+    button.addEventListener('click', () => {
+        const on = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', String(on));
+        series.classList.toggle('is-hidden', !on);
+        const hidden = seriesToggles.filter((toggle) => toggle.getAttribute('aria-pressed') === 'false').map((toggle) => toggle.dataset.toggle);
+        if (noVisibleSeries) noVisibleSeries.hidden = hidden.length !== seriesToggles.length;
+        const value = hidden.join(',');
+        window.history.replaceState(window.history.state, '', setHiddenSeries(new URL(window.location.href), value));
+        chartLinks.forEach((link) => { link.href = setHiddenSeries(new URL(link.href), value); });
+        if (hiddenSeriesField) {
+            hiddenSeriesField.value = value;
+            hiddenSeriesField.disabled = !value;
         }
-
-        button.addEventListener('click', () => {
-
-            const on =
-                button.getAttribute('aria-pressed') !== 'true';
-
-            button.setAttribute(
-                'aria-pressed',
-                String(on)
-            );
-
-            series.forEach((element) => {
-                element.classList.toggle('is-hidden', !on);
-            });
-
-            updateHiddenSeries();
-
-        });
-
     });
-
-}
-
-function parseFilterDate(value) {
-
-    value = value.trim();
-
-    if (value === '') {
-        return null;
-    }
-
-    let year;
-    let month;
-    let day;
-
-    const isoMatch =
-        /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-
-    const shortMatch =
-        /^(\d{1,2})\.(\d{1,2})$/.exec(value);
-
-    if (isoMatch) {
-
-        year = Number(isoMatch[1]);
-        month = Number(isoMatch[2]);
-        day = Number(isoMatch[3]);
-
-    } else if (shortMatch) {
-
-        year = new Date().getFullYear();
-        month = Number(shortMatch[2]);
-        day = Number(shortMatch[1]);
-
-    } else {
-
-        return null;
-
-    }
-
-    if (
-        year < 1000 ||
-        month < 1 ||
-        month > 12 ||
-        day < 1 ||
-        day > 31
-    ) {
-        return null;
-    }
-
-    const timestamp = Date.UTC(
-        year,
-        month - 1,
-        day
-    );
-
-    const date = new Date(timestamp);
-
-    if (
-        date.getUTCFullYear() !== year ||
-        date.getUTCMonth() !== month - 1 ||
-        date.getUTCDate() !== day
-    ) {
-        return null;
-    }
-
-    return timestamp;
-}
+});
 
 const dialog = document.querySelector('#filters');
-
-const filterForm = document.querySelector(
-    '[data-filters]'
-);
-
-document.querySelectorAll('[data-open-filters]')
-    .forEach((button) => {
-
-        button.addEventListener('click', () => {
-
-            if (dialog && !dialog.open) {
-                dialog.showModal();
-            }
-
-        });
-
-    });
-
+document.querySelector('[data-open-filters]')?.addEventListener('click', () => dialog?.showModal());
+const filterForm = document.querySelector('[data-filters]');
 filterForm?.addEventListener('submit', (event) => {
-
-    event.preventDefault();
-
-    const error = filterForm.querySelector(
-        '[data-filter-error]'
-    );
-
-    const summary = document.querySelector(
-        '[data-filter-summary]'
-    );
-
-    const empty = document.querySelector(
-        '[data-empty-history]'
-    );
-
-    const rows = [
-        ...document.querySelectorAll('.history .reading')
-    ];
-
-    const filterNames = [
-        'from',
-        'to',
-        'min',
-        'max',
-        'diaMin',
-        'diaMax'
-    ];
-
+    const error = filterForm.querySelector('[data-filter-error]');
     if (event.submitter?.value === 'clear') {
-
         filterForm.reset();
-
-        filterNames.forEach((name) => {
-
-            const input = filterForm.elements.namedItem(name);
-
-            if (input) {
-                input.value = '';
-            }
-
-        });
-
+        ['from', 'to', 'min', 'max'].forEach((name) => { filterForm.elements[name].value = ''; });
     }
-
-    const fromRaw = fieldValue(filterForm, 'from');
-    const toRaw = fieldValue(filterForm, 'to');
-
-    const minRaw = fieldValue(filterForm, 'min');
-    const maxRaw = fieldValue(filterForm, 'max');
-
-    const diaMinRaw = fieldValue(filterForm, 'diaMin');
-    const diaMaxRaw = fieldValue(filterForm, 'diaMax');
-
-    const from = parseFilterDate(fromRaw);
-    const to = parseFilterDate(toRaw);
-
-    const min = numberOrNull(minRaw);
-    const max = numberOrNull(maxRaw);
-
-    const diaMin = numberOrNull(diaMinRaw);
-    const diaMax = numberOrNull(diaMaxRaw);
-
-    const errors = [];
-
-    if (
-        (fromRaw !== '' && from === null) ||
-        (toRaw !== '' && to === null)
-    ) {
-        errors.push('Podaj prawidłowe daty.');
-    }
-
-    if (
-        from !== null &&
-        to !== null &&
-        from > to
-    ) {
-        errors.push(
-            'Data początkowa nie może być późniejsza od końcowej.'
-        );
-    }
-
-    const invalidInteger = (raw, parsed) => {
-        return raw !== '' && (
-            parsed === null ||
-            !Number.isInteger(parsed) ||
-            parsed < 0
-        );
-    };
-
-    if (
-        invalidInteger(minRaw, min) ||
-        invalidInteger(maxRaw, max) ||
-        invalidInteger(diaMinRaw, diaMin) ||
-        invalidInteger(diaMaxRaw, diaMax)
-    ) {
-        errors.push(
-            'Wartości filtrów muszą być nieujemnymi liczbami całkowitymi.'
-        );
-    }
-
-    if (
-        min !== null &&
-        max !== null &&
-        min > max
-    ) {
-        errors.push(
-            'Wartość minimalna nie może być większa od maksymalnej.'
-        );
-    }
-
-    if (
-        diaMin !== null &&
-        diaMax !== null &&
-        diaMin > diaMax
-    ) {
-        errors.push(
-            'Minimalne ciśnienie rozkurczowe nie może być większe od maksymalnego.'
-        );
-    }
-
-    if (errors.length > 0) {
-
-        if (error) {
-            error.hidden = false;
-            error.textContent = errors.join(' ');
-        }
-
+    const from = parseFilterDate(filterForm.elements.from.value);
+    const to = parseFilterDate(filterForm.elements.to.value);
+    const min = numberOrNull(filterForm.elements.min.value);
+    const max = numberOrNull(filterForm.elements.max.value);
+    const invalidNumber = (name, parsed) => filterForm.elements[name].value.trim() !== '' && parsed === null;
+    if ((filterForm.elements.from.value && from === null) || (filterForm.elements.to.value && to === null) || (from !== null && to !== null && from > to) || invalidNumber('min', min) || invalidNumber('max', max) || (min !== null && max !== null && min > max)) {
+        event.preventDefault();
+        error.hidden = false;
+        error.textContent = 'Podaj prawidłowy zakres dat i wartości.';
         return;
     }
-
-    if (error) {
-        error.hidden = true;
-        error.textContent = '';
-    }
-
+    error.hidden = true;
     let visible = 0;
-
-    rows.forEach((row) => {
-
-        const day = parseFilterDate(
-            row.dataset.date ||
-            row.dataset.day ||
-            ''
-        );
-
-        const value = numberOrNull(
-            row.dataset.value ?? ''
-        );
-
-        const diastolic = numberOrNull(
-            row.dataset.diastolic ?? ''
-        );
-
-        const matchesDate =
-            (from === null || (day !== null && day >= from)) &&
-            (to === null || (day !== null && day <= to));
-
-        const matchesValue =
-            (min === null || (value !== null && value >= min)) &&
-            (max === null || (value !== null && value <= max));
-
-        const matchesDiastolic =
-            (diaMin === null || (
-                diastolic !== null && diastolic >= diaMin
-            )) &&
-            (diaMax === null || (
-                diastolic !== null && diastolic <= diaMax
-            ));
-
-        const matches =
-            matchesDate &&
-            matchesValue &&
-            matchesDiastolic;
-
+    document.querySelectorAll('.reading').forEach((row) => {
+        const day = row.dataset.date ? parseFilterDate(row.dataset.date) : parseDay(row.dataset.day);
+        const value = Number(row.dataset.value);
+        const matches = (from === null || day >= from) && (to === null || day <= to) && (min === null || value >= min) && (max === null || value <= max);
         row.hidden = !matches;
-
-        if (matches) {
-            visible += 1;
-        }
-
+        if (matches) visible += 1;
     });
-
-    if (empty) {
-
-        empty.hidden = visible !== 0;
-
-        empty.textContent = rows.length === 0
-            ? 'Nie dodano jeszcze żadnego pomiaru.'
-            : 'Brak pomiarów dla wybranych filtrów.';
-
-    }
-
+    const empty = document.querySelector('[data-empty-history]');
+    if (empty) empty.hidden = visible !== 0;
+    const summary = document.querySelector('[data-filter-summary]');
     if (summary) {
-
-        const activeFilters = [];
-
-        if (fromRaw || toRaw) {
-
-            activeFilters.push(
-                `Data: ${fromRaw || '…'} – ${toRaw || '…'}`
-            );
-
-        }
-
-        if (minRaw || maxRaw) {
-
-            activeFilters.push(
-                `Wartość: ${minRaw || '…'} – ${maxRaw || '…'}`
-            );
-
-        }
-
-        if (diaMinRaw || diaMaxRaw) {
-
-            activeFilters.push(
-                `Rozkurczowe: ${diaMinRaw || '…'} – ${diaMaxRaw || '…'} mmHg`
-            );
-
-        }
-
-        summary.hidden = activeFilters.length === 0;
-
-        summary.textContent = activeFilters.length
-            ? `Aktywne filtry: ${activeFilters.join('; ')}. Wyniki: ${visible}.`
-            : '';
-
+        const values = ['from', 'to', 'min', 'max'].map((name) => filterForm.elements[name].value);
+        const active = values.some((value) => value !== '');
+        summary.hidden = !active;
+        summary.textContent = active ? `Filtr: ${values[0] || '…'}–${values[1] || '…'}, ${values[2] || '…'}–${values[3] || '…'}` : '';
     }
-
-    dialog?.close();
-
 });
+
+function parseFilterDate(value) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        const timestamp = Date.parse(`${value}T00:00:00`);
+        return Number.isNaN(timestamp) ? null : Math.floor(timestamp / 86400000);
+    }
+    return parseDay(value);
+}
+
+function parseDay(value) {
+    const match = /^(\d{1,2})\.(\d{1,2})$/.exec(value.trim());
+    if (!match) return null;
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    if (day < 1 || day > 31 || month < 1 || month > 12) return null;
+    return month * 100 + day;
+}
+
+function numberOrNull(value) {
+    if (value.trim() === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+}
