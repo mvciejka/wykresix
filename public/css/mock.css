@@ -171,6 +171,7 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .diastolic, .tick.diastolic, .pulse, .tick.pulse { stroke: var(--teal); }
 .series.systolic { stroke: var(--primary); }
 .series.diastolic, .series.pulse { stroke: var(--teal); }
+.pulse-point { fill: var(--teal); stroke: #fff; stroke-width: 1.5; }
 .chart-card.is-off-systolic [data-series="systolic"],
 .chart-card.is-off-diastolic [data-series="diastolic"],
 .chart-card.is-off-pulse [data-series="pulse"] { display: none; }
@@ -269,6 +270,15 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .filters .text-button { margin-top: 8px; background: transparent; color: var(--primary); }
 .filters .text-button:hover { background: #eaf0ff; }
 .filter-error { color: #8e2020; }
+.mock-status.is-error { border-color: #d88a8a; background: #fff0f0; color: #8e2020; }
+.pulse-count { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.reading-form { display: flex; flex-direction: column; gap: 10px; }
+.edit-date { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+.edit-date input { min-height: 46px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.row-actions, .delete-form { margin-top: 8px; }
+.small-button, .delete-button { min-height: 44px; }
+.delete-button { border: 1px solid #edcccc; background: #fff; color: #8e2020; }
+.delete-button:hover { background: #fff0f0; }
 
 @media (min-width: 480px) {
     .mock-shell { min-height: 780px; margin: 32px auto; border-radius: 24px; overflow: clip; }

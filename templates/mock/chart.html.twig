@@ -11,11 +11,7 @@
             <svg viewBox="0 0 342 300" role="img" aria-label="{{ pulse ? 'Przykładowy wykres tętna' : 'Przykładowy wykres ciśnienia' }}">
                 <text class="axis" x="18" y="28">{{ pulse ? 'uderzenia/min' : 'mmHg' }}</text>
                 {% if pulse %}
-                    <text class="axis" x="16" y="58">100</text>
-                    <text class="axis" x="16" y="106">90</text>
-                    <text class="axis" x="16" y="154">80</text>
-                    <text class="axis" x="16" y="202">70</text>
-                    <text class="axis" x="16" y="250">60</text>
+                    {% for y in [58, 106, 154, 202, 250] %}<text class="axis pulse-axis" data-pulse-axis x="16" y="{{ y }}"></text>{% endfor %}
                 {% else %}
                     <text class="axis" x="16" y="58">160</text>
                     <text class="axis" x="16" y="96">140</text>
@@ -33,13 +29,13 @@
                         <line class="grid" x1="50" y1="{{ y }}" x2="321" y2="{{ y }}"/>
                     {% endfor %}
                 {% endif %}
-                <text class="axis date" data-week="6.11" data-month="1.11" data-year="III" x="50" y="276">6.11</text>
-                <text class="axis date" data-week="8.11" data-month="8.11" data-year="VI" x="133" y="276">8.11</text>
-                <text class="axis date" data-week="10.11" data-month="15.11" data-year="IX" x="214" y="276">10.11</text>
-                <text class="axis date" data-week="12.11" data-month="22.11" data-year="XII" x="286" y="276">12.11</text>
+                <text class="axis date" x="50" y="276" text-anchor="start"></text>
+                <text class="axis date" x="140" y="276" text-anchor="middle"></text>
+                <text class="axis date" x="231" y="276" text-anchor="middle"></text>
+                <text class="axis date" x="321" y="276" text-anchor="end"></text>
                 {% if pulse %}
-                    <line class="goal" data-series="goal" x1="50" y1="146" x2="321" y2="146"/>
-                    <polyline class="series pulse" data-series="pulse" points="50,183 95,154 140,173 185,126 230,193 276,164 321,145"/>
+                    <polyline class="series pulse" data-series="pulse" points=""/>
+                    {% for row in measurements %}<circle class="pulse-point" data-pulse-point data-timestamp="{{ row.dataPomiaru.timestamp }}" data-value="{{ row.tetno }}" r="3.5" cx="50" cy="146"/>{% endfor %}
                 {% else %}
                     <line class="goal" data-series="goal" x1="50" y1="126" x2="321" y2="126"/>
                     <line class="goal" data-series="goal" x1="50" y1="202" x2="321" y2="202"/>
@@ -66,7 +62,7 @@
                     </button>
                 {% endif %}
             </div>
-            <p class="goals"><span></span>Cele</p>
+            {% if not pulse %}<p class="goals"><span></span>Cele</p>{% endif %}
         </div>
         <div class="period">
             <span id="period-label">Okres</span>
