@@ -49,6 +49,20 @@ final class EksportPomiarowTest extends WebTestCase
         self::assertSame("skurczowe_mmhg;rozkurczowe_mmhg\r\n119;76\r\n128;84\r\n", $this->client->getInternalResponse()->getContent());
     }
 
+    public function testEksportTetnaZawieraWylaczniePomiaryWlasciciela(): void
+    {
+        $wlasciciel = $this->utworzUzytkownika();
+        $inny = $this->utworzUzytkownika();
+        $this->dodajTetno($wlasciciel, '2026-11-12 08:15:00', 72);
+        $this->dodajTetno($inny, '2026-11-12 09:00:00', 105);
+
+        $this->client->loginUser($wlasciciel);
+        $this->client->request('GET', '/pomiary/tetno/eksport.csv');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame("tetno_uderzenia_min\r\n72\r\n", $this->client->getInternalResponse()->getContent());
+    }
+
     private function utworzUzytkownika(): Uzytkownik
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
@@ -73,6 +87,15 @@ final class EksportPomiarowTest extends WebTestCase
             'data_pomiaru' => $czas,
             'cisnienie_skurczowe' => $skurczowe,
             'cisnienie_rozkurczowe' => $rozkurczowe,
+        ]);
+    }
+
+    private function dodajTetno(Uzytkownik $user, string $czas, int $tetno): void
+    {
+        $this->db->insert('pomiar_tetna', [
+            'uzytkownik_id' => $user->getId(),
+            'data_pomiaru' => $czas,
+            'tetno' => $tetno,
         ]);
     }
 }
