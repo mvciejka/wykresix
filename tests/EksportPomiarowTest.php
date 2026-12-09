@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Tests;
+
+use App\Entity\Uzytkownik;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+final class EksportPomiarowTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private Connection $db;
+    private array $userIds = [];
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        $this->db = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertStringEndsWith('_test', $this->db->getDatabase());
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->userIds as $id) {
+            $this->db->delete('pomiar_cisnienia', ['uzytkownik_id' => $id]);
+            $this->db->delete('pomiar_tetna', ['uzytkownik_id' => $id]);
+            $this->db->delete('uzytkownik', ['id' => $id]);
+        }
+
+        parent::tearDown();
+    }
+
+    public function testEksportCisnieniaZawieraWylaczniePomiaryWlasciciela(): void
+    {
+        $wlasciciel = $this->utworzUzytkownika();
+        $inny = $this->utworzUzytkownika();
+        $this->dodajCisnienie($wlasciciel, '2026-11-12 22:00:00', 128, 84);
+        $this->dodajCisnienie($wlasciciel, '2026-11-12 08:15:00', 119, 76);
+        $this->dodajCisnienie($inny, '2026-11-12 09:00:00', 166, 105);
+
+        $this->client->loginUser($wlasciciel);
+        $this->client->request('GET', '/pomiary/cisnienie/eksport.csv');
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=UTF-8');
+        self::assertSame("skurczowe_mmhg;rozkurczowe_mmhg\r\n119;76\r\n128;84\r\n", $this->client->getInternalResponse()->getContent());
+    }
+
+    private function utworzUzytkownika(): Uzytkownik
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $user = (new Uzytkownik())
+            ->setEmail('eksport-'.bin2hex(random_bytes(6)).'@example.test')
+            ->setImie('Test')
+            ->setNazwisko('')
+            ->setRola('ROLE_USER')
+            ->setStatusKonta('aktywne');
+        $user->setHasloHash(self::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, 'Test-Eksport-2026'));
+        $em->persist($user);
+        $em->flush();
+        $this->userIds[] = $user->getId();
+
+        return $user;
+    }
+
+    private function dodajCisnienie(Uzytkownik $user, string $czas, int $skurczowe, int $rozkurczowe): void
+    {
+        $this->db->insert('pomiar_cisnienia', [
+            'uzytkownik_id' => $user->getId(),
+            'data_pomiaru' => $czas,
+            'cisnienie_skurczowe' => $skurczowe,
+            'cisnienie_rozkurczowe' => $rozkurczowe,
+        ]);
+    }
+}

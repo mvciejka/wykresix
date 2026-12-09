@@ -27,7 +27,7 @@ final class MockPagesTest extends WebTestCase
         self::assertSame(2, substr_count($home, 'Eksportuj pomiary'));
         self::assertSelectorExists('a[href="/pomiary/cisnienie/edycja"]');
         self::assertSelectorExists('a[href="/pomiary/tetno/edycja"]');
-        self::assertSelectorExists('a[href="/samples/pomiary-cisnienia.csv"][download="pomiary-cisnienia.csv"]');
+        self::assertSelectorExists('a[href="/pomiary/cisnienie/eksport.csv"][download="pomiary-cisnienia.csv"]');
         self::assertSelectorExists('a[href="/samples/pomiary-tetna.csv"][download="pomiary-tetna.csv"]');
 
         $client->request('GET', '/pomiary/cisnienie/edycja');
