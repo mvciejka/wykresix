@@ -63,6 +63,34 @@ final class EksportPomiarowTest extends WebTestCase
         self::assertSame("tetno_uderzenia_min\r\n72\r\n", $this->client->getInternalResponse()->getContent());
     }
 
+    public function testFormularzEksportuOgraniczaZakresDoKoncaWybranegoDnia(): void
+    {
+        $user = $this->utworzUzytkownika();
+        $this->dodajTetno($user, '2026-11-11 23:59:59', 66);
+        $this->dodajTetno($user, '2026-11-12 00:00:00', 72);
+        $this->dodajTetno($user, '2026-11-12 23:59:59', 81);
+        $this->dodajTetno($user, '2026-11-13 00:00:00', 92);
+
+        $this->client->loginUser($user);
+        $this->client->request('GET', '/pomiary/tetno/eksport');
+        $this->client->submitForm('Eksportuj CSV', ['od' => '2026-11-12', 'do' => '2026-11-12'], 'GET');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame("tetno_uderzenia_min\r\n72\r\n81\r\n", $this->client->getInternalResponse()->getContent());
+    }
+
+    public function testNieprawidlowyZakresPrzywracaFormularzZKomunikatem(): void
+    {
+        $this->client->loginUser($this->utworzUzytkownika());
+        $this->client->request('GET', '/pomiary/cisnienie/eksport.csv?od=2026-11-13&do=2026-11-12');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-error-for="do"]', 'Podaj prawidłowy zakres dat.');
+        self::assertInputValueSame('od', '2026-11-13');
+        self::assertInputValueSame('do', '2026-11-12');
+        self::assertResponseNotHasHeader('Content-Disposition');
+    }
+
     private function utworzUzytkownika(): Uzytkownik
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
