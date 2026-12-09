@@ -3,6 +3,7 @@
 namespace App\Tests;
 
 use App\Entity\Uzytkownik;
+use App\Pomiary\DanePomiaru;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -46,7 +47,10 @@ final class EksportPomiarowTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=UTF-8');
-        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=pomiary-cisnienia.csv');
+        self::assertResponseHeaderSame(
+            'Content-Disposition',
+            'attachment; filename=pomiary-cisnienia-'.DanePomiaru::teraz()->format('Y-m-d').'.csv',
+        );
         self::assertSame(
             "data;godzina;skurczowe_mmhg;rozkurczowe_mmhg\r\n2026-11-12;08:15:00;119;76\r\n2026-11-12;22:00:00;128;84\r\n",
             $this->client->getInternalResponse()->getContent(),
@@ -64,7 +68,10 @@ final class EksportPomiarowTest extends WebTestCase
         $this->client->request('GET', '/pomiary/tetno/eksport.csv');
 
         self::assertResponseIsSuccessful();
-        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=pomiary-tetna.csv');
+        self::assertResponseHeaderSame(
+            'Content-Disposition',
+            'attachment; filename=pomiary-tetna-'.DanePomiaru::teraz()->format('Y-m-d').'.csv',
+        );
         self::assertSame("data;godzina;tetno_uderzenia_min\r\n2026-11-12;08:15:00;72\r\n", $this->client->getInternalResponse()->getContent());
     }
 

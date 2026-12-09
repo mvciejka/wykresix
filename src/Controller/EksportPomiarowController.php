@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\PomiarCisnienia;
 use App\Entity\PomiarTetna;
+use App\Pomiary\DanePomiaru;
 use App\Repository\PomiarCisnieniaRepository;
 use App\Repository\PomiarTetnaRepository;
 use App\Wykres\ZakresDat;
@@ -44,7 +45,8 @@ final class EksportPomiarowController extends AbstractController
             ? ['data', 'godzina', 'tetno_uderzenia_min']
             : ['data', 'godzina', 'skurczowe_mmhg', 'rozkurczowe_mmhg'];
 
-        $nazwaPliku = $kind === 'tetno' ? 'pomiary-tetna.csv' : 'pomiary-cisnienia.csv';
+        $nazwaBazowa = $kind === 'tetno' ? 'pomiary-tetna' : 'pomiary-cisnienia';
+        $nazwaPliku = $nazwaBazowa.'-'.DanePomiaru::teraz()->format('Y-m-d').'.csv';
 
         return $this->odpowiedzCsv($nazwaPliku, $naglowek, $this->wierszeCsv($pomiary));
     }
