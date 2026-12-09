@@ -46,9 +46,15 @@ final class EksportPomiarowController extends AbstractController
             : ['data', 'godzina', 'skurczowe_mmhg', 'rozkurczowe_mmhg'];
 
         $nazwaBazowa = $kind === 'tetno' ? 'pomiary-tetna' : 'pomiary-cisnienia';
-        $nazwaPliku = $nazwaBazowa.'-'.DanePomiaru::teraz()->format('Y-m-d').'.csv';
+        $nazwa = $nazwaBazowa.'-'.DanePomiaru::teraz()->format('Y-m-d');
+        if ($zakres->od !== null) {
+            $nazwa .= '-od-'.$zakres->odPole;
+        }
+        if ($zakres->do !== null) {
+            $nazwa .= '-do-'.$zakres->doPole;
+        }
 
-        return $this->odpowiedzCsv($nazwaPliku, $naglowek, $this->wierszeCsv($pomiary));
+        return $this->odpowiedzCsv($nazwa.'.csv', $naglowek, $this->wierszeCsv($pomiary));
     }
 
     /** @param iterable<PomiarTetna|PomiarCisnienia> $pomiary */

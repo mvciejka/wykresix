@@ -88,10 +88,29 @@ final class EksportPomiarowTest extends WebTestCase
         $this->client->submitForm('Pobierz CSV', ['od' => '2026-11-12', 'do' => '2026-11-12'], 'GET');
 
         self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame(
+            'Content-Disposition',
+            'attachment; filename=pomiary-tetna-'.DanePomiaru::teraz()->format('Y-m-d').'-od-2026-11-12-do-2026-11-12.csv',
+        );
         self::assertSame(
             "data;godzina;tetno_uderzenia_min\r\n2026-11-12;00:00:00;72\r\n2026-11-12;23:59:59;81\r\n",
             $this->client->getInternalResponse()->getContent(),
         );
+    }
+
+    public function testNazwaPlikuUwzgledniaJednostronneZakresy(): void
+    {
+        $user = $this->utworzUzytkownika();
+        $this->dodajCisnienie($user, '2026-11-12 08:15:00', 119, 76);
+        $this->client->loginUser($user);
+
+        foreach (['od', 'do'] as $granica) {
+            $this->client->request('GET', '/pomiary/cisnienie/eksport.csv?'.$granica.'=2026-11-12');
+
+            self::assertResponseIsSuccessful();
+            $nazwa = 'pomiary-cisnienia-'.DanePomiaru::teraz()->format('Y-m-d').'-'.$granica.'-2026-11-12.csv';
+            self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename='.$nazwa);
+        }
     }
 
     public function testNieprawidlowyZakresPrzywracaFormularzZKomunikatem(): void
