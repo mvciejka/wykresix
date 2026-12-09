@@ -46,6 +46,7 @@ final class EksportPomiarowTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=UTF-8');
+        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=pomiary-cisnienia.csv');
         self::assertSame(
             "data;godzina;skurczowe_mmhg;rozkurczowe_mmhg\r\n2026-11-12;08:15:00;119;76\r\n2026-11-12;22:00:00;128;84\r\n",
             $this->client->getInternalResponse()->getContent(),
@@ -63,6 +64,7 @@ final class EksportPomiarowTest extends WebTestCase
         $this->client->request('GET', '/pomiary/tetno/eksport.csv');
 
         self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=pomiary-tetna.csv');
         self::assertSame("data;godzina;tetno_uderzenia_min\r\n2026-11-12;08:15:00;72\r\n", $this->client->getInternalResponse()->getContent());
     }
 
@@ -76,7 +78,7 @@ final class EksportPomiarowTest extends WebTestCase
 
         $this->client->loginUser($user);
         $this->client->request('GET', '/pomiary/tetno/eksport');
-        $this->client->submitForm('Eksportuj CSV', ['od' => '2026-11-12', 'do' => '2026-11-12'], 'GET');
+        $this->client->submitForm('Pobierz CSV', ['od' => '2026-11-12', 'do' => '2026-11-12'], 'GET');
 
         self::assertResponseIsSuccessful();
         self::assertSame(

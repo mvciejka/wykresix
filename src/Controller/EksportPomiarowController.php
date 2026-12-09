@@ -8,6 +8,7 @@ use App\Repository\PomiarCisnieniaRepository;
 use App\Repository\PomiarTetnaRepository;
 use App\Wykres\ZakresDat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -39,7 +40,9 @@ final class EksportPomiarowController extends AbstractController
             ? ['data', 'godzina', 'tetno_uderzenia_min']
             : ['data', 'godzina', 'skurczowe_mmhg', 'rozkurczowe_mmhg'];
 
-        return $this->odpowiedzCsv($naglowek, $this->wierszeCsv($pomiary));
+        $nazwaPliku = $kind === 'tetno' ? 'pomiary-tetna.csv' : 'pomiary-cisnienia.csv';
+
+        return $this->odpowiedzCsv($nazwaPliku, $naglowek, $this->wierszeCsv($pomiary));
     }
 
     /** @param iterable<PomiarTetna|PomiarCisnienia> $pomiary */
@@ -70,7 +73,7 @@ final class EksportPomiarowController extends AbstractController
         ], new Response(status: $zakres->poprawny() ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
-    private function odpowiedzCsv(array $naglowek, iterable $wiersze): StreamedResponse
+    private function odpowiedzCsv(string $nazwaPliku, array $naglowek, iterable $wiersze): StreamedResponse
     {
         return new StreamedResponse(static function () use ($naglowek, $wiersze): void {
             $wyjscie = fopen('php://output', 'wb');
@@ -88,6 +91,7 @@ final class EksportPomiarowController extends AbstractController
             }
         }, headers: [
             'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $nazwaPliku),
             'Cache-Control' => 'private, no-store',
         ]);
     }
