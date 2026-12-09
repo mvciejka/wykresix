@@ -33,21 +33,26 @@ final class EksportPomiarowController extends AbstractController
             return $this->formularz($kind, $zakres);
         }
 
-        if ($kind === 'tetno') {
-            return $this->odpowiedzCsv(
-                ['tetno_uderzenia_min'],
-                array_map(static fn (PomiarTetna $pomiar): array => [$pomiar->getTetno()], $tetno->findWZakresie($zakres->od, $zakres->do)),
-            );
+        $repozytorium = $kind === 'tetno' ? $tetno : $cisnienie;
+        $pomiary = $repozytorium->findWZakresie($zakres->od, $zakres->do);
+        $naglowek = $kind === 'tetno'
+            ? ['data', 'godzina', 'tetno_uderzenia_min']
+            : ['data', 'godzina', 'skurczowe_mmhg', 'rozkurczowe_mmhg'];
+
+        return $this->odpowiedzCsv($naglowek, $this->wierszeCsv($pomiary));
+    }
+
+    /** @param iterable<PomiarTetna|PomiarCisnienia> $pomiary */
+    private function wierszeCsv(iterable $pomiary): iterable
+    {
+        foreach ($pomiary as $pomiar) {
+            $czas = $pomiar->getDataPomiaru();
+            $wartosci = $pomiar instanceof PomiarTetna
+                ? [$pomiar->getTetno()]
+                : [$pomiar->getCisnienieSkurczowe(), $pomiar->getCisnienieRozkurczowe()];
+
+            yield [$czas->format('Y-m-d'), $czas->format('H:i:s'), ...$wartosci];
         }
-
-        $pomiary = $cisnienie->findWZakresie($zakres->od, $zakres->do);
-        $naglowek = ['skurczowe_mmhg', 'rozkurczowe_mmhg'];
-        $wiersze = array_map(
-            static fn (PomiarCisnienia $pomiar): array => [$pomiar->getCisnienieSkurczowe(), $pomiar->getCisnienieRozkurczowe()],
-            $pomiary,
-        );
-
-        return $this->odpowiedzCsv($naglowek, $wiersze);
     }
 
     private function zakres(Request $request): ZakresDat

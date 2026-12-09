@@ -46,7 +46,10 @@ final class EksportPomiarowTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=UTF-8');
-        self::assertSame("skurczowe_mmhg;rozkurczowe_mmhg\r\n119;76\r\n128;84\r\n", $this->client->getInternalResponse()->getContent());
+        self::assertSame(
+            "data;godzina;skurczowe_mmhg;rozkurczowe_mmhg\r\n2026-11-12;08:15:00;119;76\r\n2026-11-12;22:00:00;128;84\r\n",
+            $this->client->getInternalResponse()->getContent(),
+        );
     }
 
     public function testEksportTetnaZawieraWylaczniePomiaryWlasciciela(): void
@@ -60,7 +63,7 @@ final class EksportPomiarowTest extends WebTestCase
         $this->client->request('GET', '/pomiary/tetno/eksport.csv');
 
         self::assertResponseIsSuccessful();
-        self::assertSame("tetno_uderzenia_min\r\n72\r\n", $this->client->getInternalResponse()->getContent());
+        self::assertSame("data;godzina;tetno_uderzenia_min\r\n2026-11-12;08:15:00;72\r\n", $this->client->getInternalResponse()->getContent());
     }
 
     public function testFormularzEksportuOgraniczaZakresDoKoncaWybranegoDnia(): void
@@ -76,7 +79,10 @@ final class EksportPomiarowTest extends WebTestCase
         $this->client->submitForm('Eksportuj CSV', ['od' => '2026-11-12', 'do' => '2026-11-12'], 'GET');
 
         self::assertResponseIsSuccessful();
-        self::assertSame("tetno_uderzenia_min\r\n72\r\n81\r\n", $this->client->getInternalResponse()->getContent());
+        self::assertSame(
+            "data;godzina;tetno_uderzenia_min\r\n2026-11-12;00:00:00;72\r\n2026-11-12;23:59:59;81\r\n",
+            $this->client->getInternalResponse()->getContent(),
+        );
     }
 
     public function testNieprawidlowyZakresPrzywracaFormularzZKomunikatem(): void
