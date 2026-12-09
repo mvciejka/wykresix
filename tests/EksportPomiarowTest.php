@@ -99,6 +99,24 @@ final class EksportPomiarowTest extends WebTestCase
         self::assertResponseNotHasHeader('Content-Disposition');
     }
 
+    public function testPustyZakresPokazujeKomunikatZamiastPliku(): void
+    {
+        $user = $this->utworzUzytkownika();
+        $this->dodajCisnienie($user, '2026-11-12 08:15:00', 119, 76);
+        $this->dodajTetno($user, '2026-11-12 08:15:00', 72);
+        $this->client->loginUser($user);
+
+        foreach (['cisnienie', 'tetno'] as $kind) {
+            $this->client->request('GET', '/pomiary/'.$kind.'/eksport.csv?od=2026-11-13&do=2026-11-14');
+
+            self::assertResponseIsSuccessful();
+            self::assertResponseNotHasHeader('Content-Disposition');
+            self::assertSelectorTextContains('[role="status"]', 'Brak pomiarów do eksportu w wybranym zakresie dat.');
+            self::assertInputValueSame('od', '2026-11-13');
+            self::assertInputValueSame('do', '2026-11-14');
+        }
+    }
+
     private function utworzUzytkownika(): Uzytkownik
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);

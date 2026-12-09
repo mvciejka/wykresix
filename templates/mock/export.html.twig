@@ -8,6 +8,9 @@
     </header>
     <div class="screen-body">
         <p>Wybierz zakres dat. Pozostaw oba pola puste, aby wyeksportować wszystkie pomiary.</p>
+        {% if brakDanych %}
+            <p class="chart-empty" role="status">Brak pomiarów do eksportu w wybranym zakresie dat.</p>
+        {% endif %}
         <form class="measurement-filters" method="get" action="{{ path('app_pomiary_csv', {kind: kind}) }}" novalidate data-measurement-filters>
             {% include 'mock/_form_notice.html.twig' with {invalid: not zakres.poprawny} only %}
             {% include 'mock/_date_range.html.twig' with {zakres: zakres} only %}

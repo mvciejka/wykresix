@@ -36,6 +36,10 @@ final class EksportPomiarowController extends AbstractController
 
         $repozytorium = $kind === 'tetno' ? $tetno : $cisnienie;
         $pomiary = $repozytorium->findWZakresie($zakres->od, $zakres->do);
+        if ($pomiary === []) {
+            return $this->formularz($kind, $zakres, brakDanych: true);
+        }
+
         $naglowek = $kind === 'tetno'
             ? ['data', 'godzina', 'tetno_uderzenia_min']
             : ['data', 'godzina', 'skurczowe_mmhg', 'rozkurczowe_mmhg'];
@@ -65,12 +69,16 @@ final class EksportPomiarowController extends AbstractController
         return ZakresDat::zPol($query['od'] ?? null, $query['do'] ?? null);
     }
 
-    private function formularz(string $kind, ZakresDat $zakres): Response
+    private function formularz(string $kind, ZakresDat $zakres, bool $brakDanych = false): Response
     {
         return $this->render('mock/export.html.twig', [
             'kind' => $kind,
             'zakres' => $zakres,
-        ], new Response(status: $zakres->poprawny() ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+            'brakDanych' => $brakDanych,
+        ], new Response(
+            status: $zakres->poprawny() ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY,
+            headers: ['Cache-Control' => 'private, no-store'],
+        ));
     }
 
     private function odpowiedzCsv(string $nazwaPliku, array $naglowek, iterable $wiersze): StreamedResponse
