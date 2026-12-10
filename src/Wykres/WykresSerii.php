@@ -2,6 +2,8 @@
 
 namespace App\Wykres;
 
+use App\Pomiary\OcenaReferencyjna;
+
 final class WykresSerii
 {
     private const LEWO = 64.0;
@@ -28,7 +30,7 @@ final class WykresSerii
      * @param list<array{wartosc: int, czas: \DateTimeInterface}> $pomiary
      * @param list<int> $dodatkoweWartosciSkali
      */
-    public static function zWartosci(array $pomiary, ?string $widok = null, array $dodatkoweWartosciSkali = []): self
+    public static function zWartosci(array $pomiary, ?string $widok = null, array $dodatkoweWartosciSkali = [], ?int $wartoscReferencyjna = null): self
     {
         if ($pomiary === []) {
             return self::pustaRamka($dodatkoweWartosciSkali);
@@ -87,6 +89,7 @@ final class WykresSerii
                 'pokazWartosc' => $szkic['pokazWartosc'],
                 'pokazDate' => $szkic['pokazDate'],
                 'promien' => $promien,
+                'ocena' => $wartoscReferencyjna === null ? null : OcenaReferencyjna::ocen($szkic['wartosc'], $wartoscReferencyjna),
             ];
         }
 

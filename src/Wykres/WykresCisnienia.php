@@ -28,8 +28,8 @@ final class WykresCisnienia
         }
 
         return [
-            'systolic' => WykresSerii::zWartosci($skurczowe, $widok, [...array_column($rozkurczowe, 'wartosc'), ...$referencje]),
-            'diastolic' => WykresSerii::zWartosci($rozkurczowe, $widok, [...array_column($skurczowe, 'wartosc'), ...$referencje]),
+            'systolic' => WykresSerii::zWartosci($skurczowe, $widok, [...array_column($rozkurczowe, 'wartosc'), ...$referencje], $referencje[0] ?? null),
+            'diastolic' => WykresSerii::zWartosci($rozkurczowe, $widok, [...array_column($skurczowe, 'wartosc'), ...$referencje], $referencje[1] ?? null),
         ];
     }
 }

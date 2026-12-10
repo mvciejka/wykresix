@@ -1,6 +1,6 @@
 <form class="chart-range measurement-filters" method="get" action="{{ path(route, {kind: kind}) }}" novalidate data-measurement-filters>
     {% for name, wartosc in opcjeWidoku %}
-        <input type="hidden" name="{{ name }}"{% if name == 'ukryte' %} data-hidden-series{% endif %} value="{{ wartosc }}"{% if wartosc is empty %} disabled{% endif %}>
+        <input type="hidden" name="{{ name }}"{% if name == 'ukryte' %} data-hidden-series{% elseif name == 'kolory' %} data-color-setting{% endif %} value="{{ wartosc }}"{% if wartosc is empty %} disabled{% endif %}>
     {% endfor %}
     {% if pokazTytul|default(false) %}
         <div class="filter-sheet-head">
@@ -26,6 +26,19 @@
             </div>
         </fieldset>
     {% endfor %}
+    <fieldset class="filter-group deviation-filter">
+        <legend>Odchylenie od wartości referencyjnej</legend>
+        {% set zaznaczoneOdchylenia = filtry.odchylenia is null ? ['normal', 'warning', 'critical'] : filtry.odchylenia %}
+        <input type="hidden" name="odchylenia[]" value="">
+        <div class="deviation-filter-buttons">
+            {% for poziom, etykieta in {normal: 'W normie', warning: 'Lekkie odchylenie', critical: 'Duże odchylenie'} %}
+                <label class="filter-level-button{% if poziom in zaznaczoneOdchylenia %} is-selected{% endif %}">
+                    <input type="checkbox" name="odchylenia[]" value="{{ poziom }}"{% if poziom in zaznaczoneOdchylenia %} checked{% endif %}>
+                    <span>{{ etykieta }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
     <div class="measurement-actions filter-actions">
         <button type="submit">{{ submitLabel }}</button>
         {% set widokAktywny = widok|default(null) %}

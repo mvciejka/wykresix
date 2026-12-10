@@ -6,6 +6,7 @@ use App\Entity\PomiarCisnienia;
 use App\Entity\PomiarTetna;
 use App\Entity\Uzytkownik;
 use App\Pomiary\DanePomiaru;
+use App\Pomiary\OcenaReferencyjna;
 use App\Pomiary\FiltryPomiarow;
 use App\Repository\PomiarCisnieniaRepository;
 use App\Repository\PomiarRepository;
@@ -92,6 +93,7 @@ final class MockController extends AbstractController
             ?? $repozytorium->findNajnowszaData()?->setTime(0, 0)
             ?? DanePomiaru::teraz()->setTime(0, 0);
         $filtry = FiltryPomiarow::zZapytania($kind, $query, $widok === null ? null : WidokWykresu::zakres($widok, $kotwica));
+        $referencje = $user->referencjeWykresu($kind);
         $zakres = $filtry->zakres;
         $parametry['filtry'] = $filtry;
         $parametry['zakres'] = $zakres;
@@ -106,7 +108,9 @@ final class MockController extends AbstractController
         $parametry['naprzodOd'] = $naprzodZakres?->odPole;
         $parametry['naprzodDo'] = $naprzodZakres?->doPole;
         $pomiary = $filtry->poprawne() ? $repozytorium->findWZakresie($zakres->od, $zakres->do, $filtry->granice) : [];
-        $referencje = $user->referencjeWykresu($kind);
+        $pomiary = $this->filtrujOdchylenie($kind, $pomiary, $filtry->odchylenia, $referencje);
+        $kolorowanie = ($query['kolory'] ?? null) !== '0';
+        $parametry['kolorowanie'] = $kolorowanie;
         $serie = array_keys($referencje);
         $przelaczniki = [...$serie, ...array_map(static fn (string $id): string => 'ref_'.$id, $serie)];
         $ukryte = is_string($query['ukryte'] ?? null) ? explode(',', $query['ukryte']) : [];
@@ -162,12 +166,27 @@ final class MockController extends AbstractController
 
         $zakres = $filtry->zakres;
         $pomiary = $filtry->poprawne() ? $repozytorium->findWZakresie($zakres->od, $zakres->do, $filtry->granice) : [];
+        $referencje = $user->referencjeWykresu($kind);
+        $pomiary = $this->filtrujOdchylenie($kind, $pomiary, $filtry->odchylenia, $referencje);
+        $oceny = [];
+        foreach ($pomiary as $pomiar) {
+            $id = $pomiar->getId();
+            if ($kind === 'tetno') {
+                $oceny[$id]['pulse'] = OcenaReferencyjna::ocen($pomiar->getTetno(), $referencje['pulse']);
+            } else {
+                $oceny[$id]['systolic'] = OcenaReferencyjna::ocen($pomiar->getCisnienieSkurczowe(), $referencje['systolic']);
+                $oceny[$id]['diastolic'] = OcenaReferencyjna::ocen($pomiar->getCisnienieRozkurczowe(), $referencje['diastolic']);
+                $oceny[$id]['overall'] = self::najwyzszaOcena($oceny[$id]['systolic'], $oceny[$id]['diastolic']);
+            }
+        }
 
         return $this->render('mock/edit.html.twig', [
             'kind' => $kind,
             'filtry' => $filtry,
             'pola' => DanePomiaru::pola($kind),
             'measurements' => array_reverse($pomiary),
+            'referencje' => $referencje,
+            'oceny' => $oceny,
             'errors' => $errors,
             'values' => $values,
             'invalidId' => $invalidId,
@@ -178,6 +197,38 @@ final class MockController extends AbstractController
     private function repozytorium(string $kind): PomiarRepository
     {
         return $kind === 'tetno' ? $this->pomiaryTetna : $this->pomiaryCisnienia;
+    }
+
+    /** @param array{poziom: string, odchylenie: float} $pierwsza @param array{poziom: string, odchylenie: float} $druga @return array{poziom: string, odchylenie: float} */
+    private static function najwyzszaOcena(array $pierwsza, array $druga): array
+    {
+        $waga = ['normal' => 0, 'warning' => 1, 'critical' => 2];
+
+        return $waga[$pierwsza['poziom']] >= $waga[$druga['poziom']] ? $pierwsza : $druga;
+    }
+
+    /** @param list<PomiarCisnienia|PomiarTetna> $pomiary @param array<string, int> $referencje @return list<PomiarCisnienia|PomiarTetna> */
+    private function filtrujOdchylenie(string $kind, array $pomiary, ?array $poziomy, array $referencje): array
+    {
+        if ($poziomy === null || count($poziomy) === 3) {
+            return $pomiary;
+        }
+        if ($poziomy === []) {
+            return [];
+        }
+
+        return array_values(array_filter($pomiary, static function (PomiarCisnienia|PomiarTetna $pomiar) use ($kind, $poziomy, $referencje): bool {
+            if ($kind === 'tetno') {
+                $wartosc = $pomiar instanceof PomiarTetna ? $pomiar->getTetno() : null;
+                return $wartosc !== null && in_array(OcenaReferencyjna::ocen($wartosc, $referencje['pulse'])['poziom'], $poziomy, true);
+            }
+            if (!$pomiar instanceof PomiarCisnienia || $pomiar->getCisnienieSkurczowe() === null || $pomiar->getCisnienieRozkurczowe() === null) {
+                return false;
+            }
+            $skurczowe = OcenaReferencyjna::ocen($pomiar->getCisnienieSkurczowe(), $referencje['systolic']);
+            $rozkurczowe = OcenaReferencyjna::ocen($pomiar->getCisnienieRozkurczowe(), $referencje['diastolic']);
+            return in_array(self::najwyzszaOcena($skurczowe, $rozkurczowe)['poziom'], $poziomy, true);
+        }));
     }
 
     private function sprawdzToken(string $kind, string $operacja, array $dane): void
