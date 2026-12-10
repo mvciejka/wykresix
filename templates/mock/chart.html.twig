@@ -1,8 +1,8 @@
 {% extends 'mock/layout.html.twig' %}
 {% set pulse = kind == 'tetno' %}
-{% set ustawieniaSerii = ukryte ? {ukryte: ukryte|join(',')} : {} %}
+{% set ustawieniaSerii = {ukryte: ukryte|join(','), kolory: kolorowanie ? '1' : '0'} %}
 {% set opcjeWidoku = ustawieniaSerii|merge({ukryte: ukryte|join(',')}) %}
-{% set ustawienia = ustawieniaSerii|merge(filtry.wartosci) %}
+{% set ustawienia = ustawieniaSerii|merge(filtry.wartosci)|merge(filtry.odchylenia is not null ? {odchylenia: filtry.odchylenia} : {}) %}
 {% set wszystkieUkryte = serie|keys|filter(id => id not in ukryte) is empty %}
 {% set filtryOtwarte = not filtry.poprawne %}
 {% block title %}{{ pulse ? 'Wykres tętna' : 'Wykres ciśnienia' }} — Wykresix{% endblock %}
@@ -38,8 +38,13 @@
                    {% if widok == pozycja.id %}aria-current="true"{% endif %}>{{ pozycja.etykieta }}</a>
             {% endfor %}
         </nav>
+        {% set nazwyPrzesuniecia = {
+            dzien: {wstecz: 'Poprzedni dzień', naprzod: 'Następny dzień'},
+            tydzien: {wstecz: 'Poprzedni tydzień', naprzod: 'Następny tydzień'},
+            miesiac: {wstecz: 'Poprzedni miesiąc', naprzod: 'Następny miesiąc'}
+        } %}
         {% set wykres = serie|first %}
-        <div class="chart-card" id="chart-plot">
+        <div class="chart-card{% if not kolorowanie %} without-alert-colors{% endif %}" id="chart-plot">
             <p class="chart-unit">{{ pulse ? 'uderzenia/min' : 'mmHg' }}</p>
             {% if not filtry.poprawne %}
                 <p class="chart-empty" role="status">Popraw kryteria filtrowania.</p>
@@ -75,8 +80,10 @@
                             <polyline class="series {{ id }}" points="{{ seria.linia }}"/>
                         {% endif %}
                         {% for punkt in seria.punkty %}
-                            <circle class="point {{ id }}" {% if pulse %}data-tetno="{{ punkt.wartosc }}"{% endif %} data-czas="{{ punkt.czas }}" cx="{{ punkt.x }}" cy="{{ punkt.y }}" r="{{ punkt.promien }}">
-                                <title>{{ etykiety[id] }}, {{ punkt.czas|date('d.m.Y H:i') }}, {{ punkt.wartosc }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</title>
+                            {% set kolorStatusu = punkt.ocena.poziom == 'critical' ? '#c62828' : (punkt.ocena.poziom == 'warning' ? '#c77b00' : '#24804a') %}
+                            {% set kolorSerii = id == 'systolic' ? 'var(--primary)' : 'var(--teal)' %}
+                            <circle class="point {{ id }} point-{{ punkt.ocena.poziom }}" fill="{{ kolorowanie ? kolorStatusu : kolorSerii }}" style="fill: {{ kolorowanie ? kolorStatusu : kolorSerii }}" data-highlight-fill="{{ kolorStatusu }}" data-base-fill="{{ kolorSerii }}" data-status="{{ punkt.ocena.poziom }}" {% if pulse %}data-tetno="{{ punkt.wartosc }}"{% endif %} data-czas="{{ punkt.czas }}" cx="{{ punkt.x }}" cy="{{ punkt.y }}" r="{{ punkt.promien }}">
+                                <title>{{ etykiety[id] }}, {{ punkt.czas|date('d.m.Y H:i') }}, {{ punkt.wartosc }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}{% if punkt.ocena %}; {{ punkt.ocena.odchylenie }}% odchylenia — {{ punkt.ocena.poziom == 'critical' ? 'duże odchylenie' : (punkt.ocena.poziom == 'warning' ? 'uwaga' : 'w granicach tolerancji') }}{% endif %}</title>
                             </circle>
                             {% if punkt.pokazWartosc %}
                                 <text class="point-value" x="{{ punkt.x }}" y="{{ punkt.yWartosci }}" text-anchor="{{ punkt.kotwica }}">{{ punkt.wartosc }}</text>
@@ -86,34 +93,6 @@
                 {% endfor %}
             </svg>
         </div>
-        <fieldset class="chart-legend">
-            <legend>Legenda</legend>
-            <div class="series-toggles">
-                {% for id in serie|keys %}
-                    {% set refId = 'ref_' ~ id %}
-                    <div class="legend-series">
-                        <button type="button" class="series-toggle" data-toggle="{{ id }}" data-measurement-toggle
-                                aria-pressed="{{ id in ukryte ? 'false' : 'true' }}" aria-controls="chart-plot">
-                            <span class="tick" aria-hidden="true"></span>
-                            <span class="legend-line {{ id }}" aria-hidden="true"></span>
-                            {{ etykiety[id] }}
-                        </button>
-                        <button type="button" class="series-toggle legend-reference" data-toggle="{{ refId }}"
-                                aria-pressed="{{ refId in ukryte ? 'false' : 'true' }}" aria-controls="chart-plot">
-                            <span class="tick" aria-hidden="true"></span>
-                            <span class="legend-line reference" aria-hidden="true"></span>
-                            <span>Wartość referencyjna <strong>{{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</strong><span class="sr-only"> ({{ etykiety[id] }})</span></span>
-                        </button>
-                    </div>
-                {% endfor %}
-            </div>
-        </fieldset>
-        <p class="chart-empty chart-empty-note" data-no-visible-series role="status"{% if wykres.pusty or not wszystkieUkryte %} hidden{% endif %}>Włącz serię, aby wyświetlić pomiary.</p>
-        {% set nazwyPrzesuniecia = {
-            dzien: {wstecz: 'Poprzedni dzień', naprzod: 'Następny dzień'},
-            tydzien: {wstecz: 'Poprzedni tydzień', naprzod: 'Następny tydzień'},
-            miesiac: {wstecz: 'Poprzedni miesiąc', naprzod: 'Następny miesiąc'}
-        } %}
         <div class="shift-row">
             {% if widok %}
                 <a data-chart-view class="shift-button" href="{{ path('app_mock_chart', {kind: kind, widok: widok, dzien: wstecz}|merge(ustawienia)) }}" aria-label="{{ nazwyPrzesuniecia[widok].wstecz }}">
@@ -144,6 +123,48 @@
                 </span>
             {% endif %}
         </div>
+        <fieldset class="chart-legend">
+            <legend>Legenda</legend>
+            <div class="series-toggles">
+                {% for id in serie|keys %}
+                    {% set refId = 'ref_' ~ id %}
+                    <div class="legend-series">
+                        <button type="button" class="series-toggle" data-toggle="{{ id }}" data-measurement-toggle
+                                aria-pressed="{{ id in ukryte ? 'false' : 'true' }}" aria-controls="chart-plot">
+                            <span class="tick" aria-hidden="true"></span>
+                            <span class="legend-line {{ id }}" aria-hidden="true"></span>
+                            {{ etykiety[id] }}
+                        </button>
+                        <button type="button" class="series-toggle legend-reference" data-toggle="{{ refId }}"
+                                aria-pressed="{{ refId in ukryte ? 'false' : 'true' }}" aria-controls="chart-plot">
+                            <span class="tick" aria-hidden="true"></span>
+                            <span class="legend-line reference" aria-hidden="true"></span>
+                            <span>Wartość referencyjna <strong>{{ referencje[id] }} {{ pulse ? 'uderzenia/min' : 'mmHg' }}</strong><span class="sr-only"> ({{ etykiety[id] }})</span></span>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="legend-color-setting">
+                <label class="series-toggle color-toggle">
+                    <input type="checkbox" data-toggle-alert-colors{% if kolorowanie %} checked{% endif %}>
+                    <span class="tick" aria-hidden="true"></span>
+                    Podświetlaj odchylenia kolorami
+                </label>
+            </div>
+            <details class="color-description">
+                <summary>Opis kolorów</summary>
+                <div class="reference-scale-note" aria-label="Znaczenie kolorów punktów">
+                    <p>Kolor punktu odzwierciedla odchylenie pomiaru od wartości referencyjnej:</p>
+                    <ul class="reference-scale-list">
+                        <li><span class="scale-swatch scale-normal" aria-hidden="true"></span> zielony: do 25% - w granicach tolerancji,</li>
+                        <li><span class="scale-swatch scale-warning" aria-hidden="true"></span> żółty: powyżej 25% do 50% - lekkie odchylenie,</li>
+                        <li><span class="scale-swatch scale-critical" aria-hidden="true"></span> czerwony: 50% i więcej - duże odchylenie.</li>
+                    </ul>
+                    <p>To porównanie z własną wartością referencyjną, nie ocena medyczna.</p>
+                </div>
+            </details>
+        </fieldset>
+        <p class="chart-empty chart-empty-note" data-no-visible-series role="status"{% if wykres.pusty or not wszystkieUkryte %} hidden{% endif %}>Włącz serię, aby wyświetlić pomiary.</p>
         <div class="screen-actions chart-exit">
             <a class="button-secondary" href="{{ path('app_mock_edit', {kind: kind}|merge(filtry.parametry)) }}">Historia pomiarów</a>
             <a class="button-secondary" href="{{ path('app_home') }}">Wyjdź</a>

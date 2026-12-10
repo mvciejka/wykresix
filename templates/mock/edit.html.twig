@@ -5,7 +5,7 @@
 {% set kryteria = {kind: kind}|merge(filtry.parametry) %}
 {% block title %}{{ title }} — Wykresix{% endblock %}
 {% block body %}
-    {% set filtryOtwarte = filtry.parametry or not filtry.poprawne %}
+    {% set filtryOtwarte = not filtry.poprawne %}
     <header class="screen-head">
         {% include 'mock/_back.html.twig' %}
         <h1>{{ title }}</h1>
@@ -20,6 +20,18 @@
             <h2>Historia pomiarów</h2>
             <span>{{ pulse ? 'uderzenia/min' : 'mmHg' }}</span>
         </div>
+        <details class="color-description">
+            <summary>Opis kolorów</summary>
+            <div class="reference-scale-note">
+                <p>Kolor punktu odzwierciedla odchylenie pomiaru od wartości referencyjnej:</p>
+                <ul class="reference-scale-list">
+                    <li><span class="scale-swatch scale-normal" aria-hidden="true"></span> zielony: do 25% - w granicach tolerancji,</li>
+                    <li><span class="scale-swatch scale-warning" aria-hidden="true"></span> żółty: powyżej 25% do 50% - lekkie odchylenie,</li>
+                    <li><span class="scale-swatch scale-critical" aria-hidden="true"></span> czerwony: 50% i więcej - duże odchylenie.</li>
+                </ul>
+                <p>To porównanie z własnymi wartościami referencyjnymi, nie ocena medyczna.</p>
+            </div>
+        </details>
         <div class="measurement-actions history-links">
             <a class="button-secondary" href="{{ path('app_mock_add', kryteria) }}">Dodaj pomiar</a>
             <a class="button-secondary" href="{{ path('app_mock_chart', kryteria) }}">Zobacz wykres</a>
@@ -41,15 +53,24 @@
                 {% set rowValues = pulse ? {pulse: row.tetno} : {systolic: row.cisnienieSkurczowe, diastolic: row.cisnienieRozkurczowe} %}
                 {% set rowErrors = editingInvalid ? errors : {} %}
                 {% set prefix = 'measurement-' ~ row.id %}
-                <li class="reading" data-date="{{ row.dataPomiaru|date('Y-m-d') }}" data-value="{{ pulse ? row.tetno : row.cisnienieSkurczowe }}">
+                {% set ocenaPomiaru = oceny[row.id] %}
+                {% set ocenaGlowna = pulse ? ocenaPomiaru.pulse : ocenaPomiaru.overall %}
+                {% set kolorStatusu = ocenaGlowna.poziom == 'critical' ? '#c62828' : (ocenaGlowna.poziom == 'warning' ? '#c77b00' : '#24804a') %}
+                <li class="reading reading-{{ ocenaGlowna.poziom }}" style="{% if ocenaGlowna.poziom != 'normal' %}border-color: {{ kolorStatusu }};{% endif %}" data-status="{{ ocenaGlowna.poziom }}" data-date="{{ row.dataPomiaru|date('Y-m-d') }}" data-value="{{ pulse ? row.tetno : row.cisnienieSkurczowe }}">
                     <details class="reading-details"{% if editingInvalid %} open{% endif %}>
-                        <summary>
+                        <summary style="color: {{ kolorStatusu }}">
                             <span class="reading-summary">
+                                <span class="status-icon status-{{ ocenaGlowna.poziom }}" style="background-color: {{ kolorStatusu }}; color: #fff" role="img" aria-label="{{ ocenaGlowna.poziom == 'critical' ? 'Duże odchylenie' : (ocenaGlowna.poziom == 'warning' ? 'Lekkie odchylenie' : 'W granicach tolerancji') }}">{{ ocenaGlowna.poziom == 'normal' ? '✓' : '!' }}</span>
                                 <strong>{{ pulse ? row.tetno ~ ' uderzenia/min' : row.cisnienieSkurczowe ~ ' / ' ~ row.cisnienieRozkurczowe ~ ' mmHg' }}</strong>
                                 <span class="reading-time">{{ row.dataPomiaru|date('d.m.Y · H:i') }}</span>
                             </span>
                         </summary>
                         <div class="reading-editor">
+                            {% if pulse %}
+                                <p class="deviation-details">Odchylenie tętna od wartości referencyjnej: <strong>{{ ocenaPomiaru.pulse.odchylenie }}%</strong> — {{ ocenaPomiaru.pulse.poziom == 'critical' ? 'duże odchylenie' : (ocenaPomiaru.pulse.poziom == 'warning' ? 'lekkie odchylenie' : 'w granicach tolerancji') }}.</p>
+                            {% else %}
+                                <p class="deviation-details">Odchylenie od wartości referencyjnej: skurczowe <strong>{{ ocenaPomiaru.systolic.odchylenie }}%</strong> ({{ ocenaPomiaru.systolic.poziom == 'critical' ? 'duże odchylenie' : (ocenaPomiaru.systolic.poziom == 'warning' ? 'lekkie odchylenie' : 'w granicach tolerancji') }}), rozkurczowe <strong>{{ ocenaPomiaru.diastolic.odchylenie }}%</strong> ({{ ocenaPomiaru.diastolic.poziom == 'critical' ? 'duże odchylenie' : (ocenaPomiaru.diastolic.poziom == 'warning' ? 'lekkie odchylenie' : 'w granicach tolerancji') }}).</p>
+                            {% endif %}
                             <form method="post" class="reading-form" novalidate data-measurement-form data-timezone="{{ now|date('e', false) }}" data-confirm="Zapisać zmiany w tym pomiarze?">
                                 <input type="hidden" name="_token" value="{{ csrf_token(tokenPrefix ~ 'update_' ~ row.id) }}">
                                 <input type="hidden" name="id" value="{{ row.id }}">

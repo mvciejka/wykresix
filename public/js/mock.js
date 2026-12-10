@@ -100,6 +100,31 @@ const measurementToggles = seriesToggles.filter((button) => button.hasAttribute(
 const noVisibleSeries = document.querySelector('[data-no-visible-series]');
 const chartLinks = [...document.querySelectorAll('[data-chart-view]')];
 const hiddenSeriesField = document.querySelector('[data-hidden-series]');
+const alertColorsToggle = document.querySelector('[data-toggle-alert-colors]');
+
+if (alertColorsToggle && chart) {
+    alertColorsToggle.addEventListener('change', () => {
+        chart.classList.toggle('without-alert-colors', !alertColorsToggle.checked);
+        chart.querySelectorAll('[data-highlight-fill]').forEach((point) => {
+            point.style.fill = alertColorsToggle.checked ? point.dataset.highlightFill : point.dataset.baseFill;
+        });
+        const url = new URL(window.location.href);
+        if (alertColorsToggle.checked) url.searchParams.set('kolory', '1');
+        else url.searchParams.set('kolory', '0');
+        window.history.replaceState(window.history.state, '', url);
+        chartLinks.forEach((link) => {
+            const linkUrl = new URL(link.href);
+            linkUrl.searchParams.set('kolory', alertColorsToggle.checked ? '1' : '0');
+            link.href = linkUrl;
+        });
+        const colorField = document.querySelector('[data-color-setting]');
+        if (colorField) colorField.value = alertColorsToggle.checked ? '1' : '0';
+    });
+}
+
+document.querySelectorAll('.filter-level-button input').forEach((input) => {
+    input.addEventListener('change', () => input.closest('.filter-level-button').classList.toggle('is-selected', input.checked));
+});
 
 function setHiddenSeries(url, value) {
     if (value) url.searchParams.set('ukryte', value);

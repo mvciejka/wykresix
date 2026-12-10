@@ -222,6 +222,11 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .series.diastolic { stroke-dasharray: 6 4; }
 .point { fill: var(--teal); }
 .point.systolic { fill: var(--primary); }
+.point.point-normal { fill: #24804a; stroke: none; }
+.point.point-warning { fill: #c77b00; stroke: none; }
+.point.point-critical { fill: #c62828; stroke: none; }
+#chart-plot.without-alert-colors .point { fill: var(--teal); stroke: none; }
+#chart-plot.without-alert-colors .point.systolic { fill: var(--primary); }
 .chart-card [data-series].is-hidden { display: none; }
 .point-value { fill: #19283f; font-size: 16px; font-weight: 600; }
 .chart-unit { margin: 0; padding: 14px 16px 0; color: var(--muted); font-size: 16px; }
@@ -343,13 +348,44 @@ button:hover { background: var(--primary-hover); text-decoration: none; }
 .history-tools { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .history-tools h2 { margin: 0; font-size: 18px; }
 .history-tools span { color: var(--muted); font-size: 14px; }
+.reference-scale-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.reference-scale-note p { margin: 0 0 4px; }
+.reference-scale-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.reference-scale-list li { display: flex; align-items: baseline; gap: 7px; }
+.scale-swatch { display: inline-block; flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; }
+.scale-normal { background: #24804a; }
+.scale-warning { background: #c77b00; }
+.scale-critical { background: #c62828; }
+.legend-color-setting { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); }
+.color-toggle { position: relative; }
+.color-toggle input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+.color-toggle input:not(:checked) + .tick { background: #fff; border: 1px solid #9caac0; }
+.color-toggle input:focus-visible + .tick { outline: 3px solid #91b6f5; outline-offset: 2px; }
+.color-description { margin-top: 6px; border-top: 1px solid var(--border); }
+.color-description > summary { min-height: 44px; padding: 11px 0 7px; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; }
+.color-description .reference-scale-note { margin: 0 0 8px; }
+.deviation-filter-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-level-button { position: relative; display: inline-flex; min-height: 40px; align-items: center; padding: 6px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; }
+.filter-level-button input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); }
+.filter-level-button.is-selected { border-color: var(--primary); background: var(--primary); color: #fff; }
+.filter-level-button input:focus-visible + span { outline: 3px solid #91b6f5; outline-offset: 3px; }
 .history-links { margin-bottom: 12px; }
 .history { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .reading { border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+.reading-warning { border-color: #d6a53a; }
+.reading-critical { border-color: #d67575; }
+.reading-normal .reading-details summary { color: #24804a; }
+.reading-warning .reading-details summary { color: #a86a00; }
+.reading-critical .reading-details summary { color: #b51f1f; }
 .reading-details summary { padding: 14px; color: var(--primary); cursor: pointer; }
 .reading-summary { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .reading-summary strong { color: #19283f; font-size: 17px; }
 .reading-time { color: var(--muted); font-size: 14px; }
+.status-icon { display: inline-grid; place-items: center; flex: 0 0 23px; width: 23px; height: 23px; border-radius: 50%; font-size: 15px; font-weight: 800; line-height: 1; }
+.status-normal { background: #24804a; color: #fff; }
+.status-warning { background: #c77b00; color: #fff; }
+.status-critical { background: #c62828; color: #fff; }
+.deviation-details { margin: 0 0 14px; color: #19283f; font-size: 14px; line-height: 1.5; }
 .reading-editor { padding: 14px; border-top: 1px solid var(--border); }
 .delete-form { margin-top: 8px; }
 .small-button, .delete-button { min-height: 44px; }

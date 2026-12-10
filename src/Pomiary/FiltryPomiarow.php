@@ -14,6 +14,7 @@ final class FiltryPomiarow
         public readonly array $wartosci,
         public readonly array $granice,
         public readonly array $bledy,
+        public readonly ?array $odchylenia,
     ) {
     }
 
@@ -24,6 +25,14 @@ final class FiltryPomiarow
         $wartosci = [];
         $granice = [];
         $bledy = [];
+        $odchylenia = null;
+        if (array_key_exists('odchylenia', $query)) {
+            $zadaneOdchylenia = is_array($query['odchylenia']) ? $query['odchylenia'] : [$query['odchylenia']];
+            $odchylenia = array_values(array_filter(
+                ['normal', 'warning', 'critical'],
+                static fn (string $poziom): bool => in_array($poziom, $zadaneOdchylenia, true),
+            ));
+        }
         foreach (DanePomiaru::pola($rodzaj) as $klucz => $pole) {
             $prefix = $klucz === 'pulse' ? '' : $klucz.'_';
             $od = $prefix.'min';
@@ -49,7 +58,7 @@ final class FiltryPomiarow
             $granice[$pole['kolumna']] = [$min, $max];
         }
 
-        return new self($zakres, $pola, $wartosci, $granice, $bledy);
+        return new self($zakres, $pola, $wartosci, $granice, $bledy, $odchylenia);
     }
 
     public function poprawne(): bool
@@ -60,8 +69,8 @@ final class FiltryPomiarow
     public function parametry(): array
     {
         return array_filter(
-            ['od' => $this->zakres->odPole, 'do' => $this->zakres->doPole] + $this->wartosci,
-            static fn (string $wartosc): bool => $wartosc !== '',
+            ['od' => $this->zakres->odPole, 'do' => $this->zakres->doPole] + $this->wartosci + ($this->odchylenia === null ? [] : ['odchylenia' => $this->odchylenia !== [] ? $this->odchylenia : ['']]),
+            static fn (mixed $wartosc): bool => $wartosc !== '',
         );
     }
 
@@ -85,17 +94,29 @@ final class FiltryPomiarow
                 $wynik[] = ['klucz' => $pole['do'], 'etykieta' => sprintf('%s do %s %s', $pole['etykieta'], $this->wartosci[$pole['do']], $pole['jednostka'])];
             }
         }
+        $poziomy = $this->odchylenia ?? ['normal', 'warning', 'critical'];
+        $etykiety = ['normal' => 'W normie', 'warning' => 'Lekkie odchylenie', 'critical' => 'Duże odchylenie'];
+        foreach ($poziomy as $poziom) {
+            $wynik[] = ['klucz' => 'odchylenie:'.$poziom, 'etykieta' => $etykiety[$poziom]];
+        }
 
         return $wynik;
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|list<string>>
      */
     public function bez(string $klucz): array
     {
         $parametry = $this->parametry();
-        unset($parametry[$klucz]);
+        if (str_starts_with($klucz, 'odchylenie:')) {
+            $poziom = substr($klucz, strlen('odchylenie:'));
+            $poziomy = $this->odchylenia ?? ['normal', 'warning', 'critical'];
+            $poziomy = array_values(array_diff($poziomy, [$poziom]));
+            $parametry['odchylenia'] = $poziomy !== [] ? $poziomy : [''];
+        } else {
+            unset($parametry[$klucz]);
+        }
 
         return $parametry;
     }

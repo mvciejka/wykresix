@@ -28,6 +28,6 @@ final class WykresTetna
                 'czas' => $pomiar->getDataPomiaru(),
             ],
             $pomiary,
-        ), $widok, $referencje);
+        ), $widok, $referencje, $referencje[0] ?? null);
     }
 }
