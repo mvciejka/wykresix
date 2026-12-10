@@ -1,0 +1,130 @@
+{% extends 'mock/layout.html.twig' %}
+
+{% block title %}Udostępnianie wyników — Wykresix{% endblock %}
+
+{% block body %}
+    <header class="mock-head">
+        <a href="{{ path('app_home') }}">← Powrót</a>
+        <h1>Udostępnianie wyników</h1>
+    </header>
+
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <p role="status" class="notice notice-{{ type }}">
+                {{ message }}
+            </p>
+        {% endfor %}
+    {% endfor %}
+
+    <section class="mock-block">
+        <h2>Udostępnij swoje wyniki</h2>
+
+        <form method="post"
+              action="{{ path('app_udostepnienie_dodaj') }}">
+
+            <input type="hidden" name="_token"
+                   value="{{ csrf_token('udostepnij') }}">
+
+            <label for="email">Adres e-mail odbiorcy</label>
+
+            <input type="email"
+                   id="email"
+                   name="email"
+                   placeholder="np. osoba@example.com"
+                   required>
+
+            <p>
+                Odbiorca uzyska dostęp do Twoich dotychczasowych
+                i przyszłych pomiarów ciśnienia oraz tętna.
+            </p>
+
+            <label>
+                <input type="checkbox"
+                       name="zgoda"
+                       value="1"
+                       required>
+
+                Wyrażam zgodę na udostępnienie moich wyników
+                wskazanej osobie. Wiem, że mogę cofnąć zgodę
+                w dowolnym momencie.
+            </label>
+
+            <button type="submit" class="share-button">
+                Udostępnij wyniki
+            </button>
+        </form>
+    </section>
+
+    <section class="mock-block">
+        <h2>Udzielone dostępy</h2>
+
+        {% for item in moje %}
+            <article class="share-item">
+                <strong>{{ item.email }}</strong>
+
+                {% if item.status_zgody == 'aktywna'
+                    and item.data_zgody %}
+
+                    <p class="share-active">Dostęp aktywny</p>
+
+                    <p>
+                        Udzielono:
+                        {{ item.data_zgody|date('d.m.Y H:i') }}
+                    </p>
+
+                    <form method="post"
+                          action="{{ path(
+                              'app_udostepnienie_cofnij',
+                              {id: item.id}
+                          ) }}">
+
+                        <input type="hidden" name="_token"
+                               value="{{ csrf_token(
+                                   'cofnij_' ~ item.id
+                               ) }}">
+
+                        <button type="submit"
+                                class="share-revoke">
+                            Cofnij dostęp
+                        </button>
+                    </form>
+                {% else %}
+                    <p class="share-revoked">
+                        Dostęp nieaktywny
+                    </p>
+
+                    {% if item.data_cofniecia %}
+                        <p>
+                            Cofnięto:
+                            {{ item.data_cofniecia|date('d.m.Y H:i') }}
+                        </p>
+                    {% endif %}
+                {% endif %}
+            </article>
+        {% else %}
+            <p>Nie udostępniasz nikomu swoich wyników.</p>
+        {% endfor %}
+    </section>
+
+    <section class="mock-block">
+        <h2>Wyniki udostępnione Tobie</h2>
+
+        {% for item in otrzymane %}
+            <a class="mock-row"
+               href="{{ path(
+                   'app_udostepnienie_wyniki',
+                   {id: item.wlasciciel_id}
+               ) }}">
+
+                <span>
+                    {{ item.imie }} {{ item.nazwisko }}
+                    ({{ item.email }})
+                </span>
+
+                <span>Zobacz wyniki →</span>
+            </a>
+        {% else %}
+            <p>Nikt nie udostępnił Ci swoich wyników.</p>
+        {% endfor %}
+    </section>
+{% endblock %}

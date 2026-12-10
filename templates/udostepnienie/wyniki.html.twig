@@ -1,0 +1,54 @@
+{% extends 'mock/layout.html.twig' %}
+
+{% block title %}Udostępnione wyniki — Wykresix{% endblock %}
+
+{% block body %}
+    <header class="mock-head">
+        <a href="{{ path('app_udostepnienia') }}">← Powrót</a>
+
+        <h1>Udostępnione wyniki</h1>
+
+        <p>
+            {{ wlasciciel.imie }} {{ wlasciciel.nazwisko }}
+        </p>
+
+        <p>Tryb tylko do odczytu</p>
+    </header>
+
+    <section class="mock-block">
+        <h2>Pomiary ciśnienia</h2>
+
+        {% for pomiar in cisnienie %}
+            <article class="share-item">
+                <strong>
+                    {{ pomiar.cisnienie_skurczowe }}/{{ pomiar.cisnienie_rozkurczowe }}
+                    mmHg
+                </strong>
+
+                <p>
+                    {{ pomiar.data_pomiaru|date('d.m.Y H:i') }}
+                </p>
+            </article>
+        {% else %}
+            <p>Brak pomiarów ciśnienia.</p>
+        {% endfor %}
+    </section>
+
+    <section class="mock-block">
+        <h2>Pomiary tętna</h2>
+
+        {% for pomiar in tetno %}
+            <article class="share-item">
+                <strong>
+                    {{ pomiar.tetno }} uderzeń/min
+                </strong>
+
+                <p>
+                    {{ pomiar.data_pomiaru|date('d.m.Y H:i') }}
+                </p>
+            </article>
+        {% else %}
+            <p>Brak pomiarów tętna.</p>
+        {% endfor %}
+    </section>
+{% endblock %}

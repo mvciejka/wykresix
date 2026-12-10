@@ -6,8 +6,14 @@ use App\Repository\UdostepnienieRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: UdostepnienieRepository::class)]
+#[ORM\UniqueConstraint(
+    name: 'uniq_udostepnienie_osoby',
+    columns: ['wlasciciel_id', 'odbiorca_id']
+)]
 class Udostepnienie
 {
+    public const AKTYWNA = 'aktywna';
+    public const COFNIETA = 'cofnieta';
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -20,7 +26,13 @@ class Udostepnienie
     private ?int $odbiorca_id = null;
 
     #[ORM\Column(length: 255)]
-    private ?string $status_zgody = null;
+    private ?string $status_zgody = self::COFNIETA;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $dataZgody = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $dataCofniecia = null;
 
     public function getId(): ?int
     {
@@ -68,5 +80,38 @@ class Udostepnienie
         $this->status_zgody = $status_zgody;
 
         return $this;
+    }
+
+    public function getDataZgody(): ?\DateTimeImmutable
+    {
+        return $this->dataZgody;
+    }
+
+    public function getDataCofniecia(): ?\DateTimeImmutable
+    {
+        return $this->dataCofniecia;
+    }
+
+    public function udzielZgody(): static
+    {
+        $this->status_zgody = self::AKTYWNA;
+        $this->dataZgody = new \DateTimeImmutable();
+        $this->dataCofniecia = null;
+
+        return $this;
+    }
+
+    public function cofnijZgode(): static
+    {
+        $this->status_zgody = self::COFNIETA;
+        $this->dataCofniecia = new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    public function czyAktywna(): bool
+    {
+        return $this->status_zgody === self::AKTYWNA
+            && $this->dataZgody !== null;
     }
 }

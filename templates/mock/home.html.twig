@@ -33,5 +33,21 @@
                 <img src="{{ app.request.basePath }}/images/mock/chevron.svg" width="18" height="18" alt="">
             </a>
         </section>
+
     {% endfor %}
+
+    <section class="mock-block">
+        <h2>Udostępnianie danych</h2>
+
+        <a class="mock-row"
+           href="{{ path('app_udostepnienia') }}">
+
+            <span>Udostępnianie wyników</span>
+
+            <img src="{{ app.request.basePath }}/images/mock/chevron.svg"
+                 width="18"
+                 height="18"
+                 alt="">
+        </a>
+    </section>
 {% endblock %}
