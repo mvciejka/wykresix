@@ -27,8 +27,19 @@ function showFormErrors(form, errors) {
         if (error) input.setAttribute('aria-invalid', 'true');
         else input.removeAttribute('aria-invalid');
     });
+    const seriesMessage = form.querySelector('[data-error-for="serie"]');
+    if (seriesMessage && !form.querySelector('[data-validate][name="serie"]')) {
+        const seriesError = errors.get('serie') || '';
+        seriesMessage.textContent = seriesError;
+        seriesMessage.hidden = seriesError === '';
+    }
     form.querySelector('[data-form-error]').hidden = errors.size === 0;
-    if (errors.size) form.elements[errors.keys().next().value].focus();
+    if (errors.size) {
+        const field = form.elements[errors.keys().next().value];
+        if (typeof field?.focus === 'function') field.focus();
+        else if (typeof field?.[0]?.focus === 'function') field[0].focus();
+        else form.querySelector('input[name="serie[]"]')?.focus();
+    }
 }
 
 function validateMeasurement(form, errors) {
@@ -73,6 +84,16 @@ document.querySelectorAll('[data-measurement-form], [data-measurement-filters]')
 
         if (form.hasAttribute('data-measurement-form')) validateMeasurement(form, errors);
         else validateRanges(form, errors);
+        if (form.hasAttribute('data-report-form')) {
+            for (const [name, message] of Object.entries({od: 'Podaj datę początkową.', do: 'Podaj datę końcową.'})) {
+                const input = form.elements[name];
+                if (input && !String(input.value).trim() && !errors.has(name)) errors.set(name, message);
+            }
+            const series = [...form.querySelectorAll('input[name="serie[]"]')];
+            if (series.length && !series.some((input) => input.checked)) {
+                errors.set('serie', 'Wybierz co najmniej jedną serię pomiarów.');
+            }
+        }
         showFormErrors(form, errors);
         if (errors.size) event.preventDefault();
     });

@@ -1,0 +1,89 @@
+{% extends 'mock/layout.html.twig' %}
+{% block title %}{{ raport ? 'Raport' : 'Generuj raport' }} — Wykresix{% endblock %}
+{% block body %}
+    <header class="screen-head">
+        {% include 'mock/_back.html.twig' %}
+        <h1>{{ raport ? 'Raport' : 'Generuj raport' }}</h1>
+    </header>
+    <div class="screen-body">
+        {% if raport %}
+            <div class="report-preview">
+                {% for czesc in raport.czesci %}
+                    <article>
+                        <h2>{{ czesc.tytul }}</h2>
+                        <p>Pacjent: {{ raport.pacjent }}</p>
+                        <p>Zakres dat: {{ raport.opisZakresu }}</p>
+                        <p class="report-meta">Wygenerowano {{ raport.wygenerowano|date('d.m.Y H:i') }}</p>
+                        {% if czesc.referencje %}
+                            <p>Wartości referencyjne:
+                                {% for referencja in czesc.referencje %}
+                                    {{ referencja.etykieta }} {{ referencja.wartosc }} {{ referencja.jednostka }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </p>
+                        {% endif %}
+                        {% if czesc.wiersze is empty %}
+                            <p class="chart-empty" role="status">Brak pomiarów w wybranym zakresie.</p>
+                        {% else %}
+                            {% include 'raport/_statystyki.html.twig' with {czesc: czesc, uklad: 'lista'} only %}
+                            <p class="report-legend">
+                                {% for kolumna in czesc.kolumny %}
+                                    <span style="color: {{ kolumna.kolor }}">{{ kolumna.etykieta }}</span>
+                                {% endfor %}
+                            </p>
+                            <div class="report-chart">{{ czesc.wykres|raw }}</div>
+                            <details class="report-details">
+                                <summary>Pomiary ({{ czesc.wiersze|length }})</summary>
+                                <ul class="report-readings">
+                                    {% for wiersz in czesc.wiersze %}
+                                        <li>
+                                            <time datetime="{{ wiersz.data }}T{{ wiersz.godzina }}">{{ wiersz.data }}, {{ wiersz.godzina }}</time>
+                                            <strong>
+                                                {%- for kolumna in czesc.kolumny -%}
+                                                    {{- wiersz.wartosci[kolumna.id]|default('—') -}}
+                                                    {%- if not loop.last %} / {% endif -%}
+                                                {%- endfor -%}
+                                                {{ ' ' ~ czesc.jednostka }}
+                                            </strong>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </details>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+                <div class="report-actions">
+                    <a class="report-button" href="{{ path('app_raport_pdf', parametry) }}">Pobierz</a>
+                    <a class="button-secondary" href="{{ path('app_raport', parametry) }}">Zamknij</a>
+                </div>
+            </div>
+        {% else %}
+            <form class="measurement-filters" method="get" action="{{ path('app_raport') }}" novalidate data-measurement-filters data-report-form>
+                <input type="hidden" name="generuj" value="1">
+                {% include 'mock/_form_notice.html.twig' with {invalid: not zakres.poprawny or wybor.blad or bledyDat} only %}
+                {% include 'mock/_date_range.html.twig' with {zakres: zakres, bledyDat: bledyDat} only %}
+                <fieldset class="filter-group"{% if wybor.blad %} aria-invalid="true"{% endif %} aria-describedby="report-series-error">
+                    <legend>Serie</legend>
+                    <div class="series-choices">
+                        {% for id, seria in constant('App\\Pomiary\\WyborSeriiRaportu::DOSTEPNE') %}
+                            <label class="series-choice">
+                                <input type="checkbox" name="serie[]" value="{{ id }}"{% if id in wybor.wybrane %} checked{% endif %}>
+                                <span>{{ seria.etykieta }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <span class="field-error" id="report-series-error" data-error-for="serie"{% if not wybor.blad %} hidden{% endif %}>{{ wybor.blad }}</span>
+                </fieldset>
+                <fieldset class="filter-group">
+                    <legend>Wartości referencyjne</legend>
+                    <div class="series-choices">
+                        <label class="series-choice">
+                            <input type="checkbox" name="referencje" value="1"{% if referencje %} checked{% endif %}>
+                            <span>Uwzględnij wartości referencyjne</span>
+                        </label>
+                    </div>
+                </fieldset>
+                <button type="submit">Wygeneruj</button>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

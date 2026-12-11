@@ -1,13 +1,15 @@
 {% set dateError = zakres.blad %}
+{% set bledyPol = bledyDat|default({}) %}
 <fieldset class="filter-group" data-range-from="od" data-range-to="do">
     <legend>Zakres dat</legend>
     <div class="measurement-date-grid">
         {% for name, etykieta in {od: 'Data od', do: 'Data do'} %}
+            {% set bladPola = bledyPol[name]|default(name == 'do' and dateError ? dateError : '') %}
             <label>{{ etykieta }}
                 <input type="date" name="{{ name }}" value="{{ name == 'od' ? zakres.odPole : zakres.doPole }}"
                        data-validate aria-describedby="filter-{{ name }}-error"
-                       {% if name == 'do' and dateError %}aria-invalid="true"{% endif %}>
-                <span class="field-error" id="filter-{{ name }}-error" data-error-for="{{ name }}"{% if name != 'do' or not dateError %} hidden{% endif %}>{{ name == 'do' ? dateError : '' }}</span>
+                       {% if bladPola %}aria-invalid="true"{% endif %}>
+                <span class="field-error" id="filter-{{ name }}-error" data-error-for="{{ name }}"{% if not bladPola %} hidden{% endif %}>{{ bladPola }}</span>
             </label>
         {% endfor %}
     </div>

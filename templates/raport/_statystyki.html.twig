@@ -1,0 +1,61 @@
+{% set pozycje = [
+    {klucz: 'liczba', etykieta: 'Liczba pomiarów'},
+    {klucz: 'srednia', etykieta: 'Średnia'},
+    {klucz: 'mediana', etykieta: 'Mediana'},
+    {klucz: 'minimum', etykieta: 'Najniższa'},
+    {klucz: 'maksimum', etykieta: 'Najwyższa'},
+    {klucz: 'percentyl25', etykieta: '25. percentyl'},
+    {klucz: 'percentyl75', etykieta: '75. percentyl'}
+] %}
+{% if uklad == 'lista' %}
+    <div class="report-stats">
+        {% for statystyka in czesc.statystyki %}
+            <section class="report-stat-block">
+                <h3>{{ statystyka.etykieta }}</h3>
+                <dl class="report-stat-list">
+                    {% for pozycja in pozycje %}
+                        <div>
+                            <dt>{{ pozycja.etykieta }}</dt>
+                            <dd>{{ attribute(statystyka, pozycja.klucz) }}</dd>
+                        </div>
+                    {% endfor %}
+                    {% if statystyka.powyzej is not null %}
+                        <div>
+                            <dt>Powyżej referencji</dt>
+                            <dd>{{ statystyka.powyzej }} z {{ statystyka.liczba }}</dd>
+                        </div>
+                    {% endif %}
+                </dl>
+            </section>
+        {% endfor %}
+    </div>
+{% else %}
+    <table class="statystyki">
+        <thead>
+            <tr>
+                <th scope="col">Podsumowanie</th>
+                {% for statystyka in czesc.statystyki %}
+                    <th scope="col">{{ statystyka.etykieta }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for pozycja in pozycje %}
+                <tr>
+                    <th scope="row">{{ pozycja.etykieta }}</th>
+                    {% for statystyka in czesc.statystyki %}
+                        <td>{{ attribute(statystyka, pozycja.klucz) }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+            {% if czesc.statystyki[0].powyzej is not null %}
+                <tr>
+                    <th scope="row">Powyżej referencji</th>
+                    {% for statystyka in czesc.statystyki %}
+                        <td>{{ statystyka.powyzej }} z {{ statystyka.liczba }}</td>
+                    {% endfor %}
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+{% endif %}
