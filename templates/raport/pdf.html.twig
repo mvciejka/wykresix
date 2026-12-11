@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Raport pomiarów — Wykresix</title>
+    <style>
+        @page { margin: 12mm 12mm 14mm; }
+        body { font-family: "DejaVu Sans", sans-serif; color: #19283f; font-size: 10pt; }
+        .czesc { page-break-after: always; }
+        .czesc:last-child { page-break-after: auto; }
+        h1 { margin: 0 0 2px; font-size: 15pt; }
+        h2 { margin: 8px 0 2px; font-size: 11pt; }
+        p { margin: 0; font-size: 9pt; line-height: 1.35; }
+        .muted { color: #627289; }
+        .legenda { margin-top: 4px; }
+        .legenda span { margin-right: 12px; font-weight: bold; }
+        svg { display: block; margin-top: 4px; }
+        table { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: 8pt; }
+        table.statystyki { margin: 8px 0 6px; }
+        th, td { padding: 1px 4px; border: 1px solid #d5deea; text-align: left; }
+        th { background: #eaf0ff; font-weight: bold; }
+        thead { display: table-header-group; }
+    </style>
+</head>
+<body>
+    {% for czesc in raport.czesci %}
+        <section class="czesc">
+            <h1>{{ czesc.tytul }}</h1>
+            <p>Pacjent: {{ raport.pacjent }}</p>
+            <p>Zakres dat: {{ raport.opisZakresu }}</p>
+            <p class="muted">Wygenerowano {{ raport.wygenerowano|date('d.m.Y H:i') }}</p>
+            {% if czesc.referencje %}
+                <p>Wartości referencyjne:
+                    {% for referencja in czesc.referencje %}
+                        {{ referencja.etykieta }} {{ referencja.wartosc }} {{ referencja.jednostka }}{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+            {% if czesc.wiersze is empty %}
+                <p>Brak pomiarów w wybranym zakresie.</p>
+            {% else %}
+                {% include 'raport/_statystyki.html.twig' with {czesc: czesc, uklad: 'tabela'} only %}
+                <p class="legenda">
+                    {% for kolumna in czesc.kolumny %}
+                        <span style="color: {{ kolumna.kolor }}">{{ kolumna.etykieta }}</span>
+                    {% endfor %}
+                </p>
+                <img src="{{ czesc.wykresObraz }}" width="515" height="168" style="width: 100%; height: auto;" alt="">
+                <h2>Pomiary</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Godzina</th>
+                            {% for kolumna in czesc.kolumny %}
+                                <th>{{ kolumna.etykieta }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for wiersz in czesc.wiersze %}
+                            <tr>
+                                <td>{{ wiersz.data }}</td>
+                                <td>{{ wiersz.godzina }}</td>
+                                {% for kolumna in czesc.kolumny %}
+                                    <td>{{ wiersz.wartosci[kolumna.id]|default('') }}</td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </section>
+    {% endfor %}
+</body>
+</html>
